@@ -1,30 +1,24 @@
+/*
+ * Interface between the emulated ABC80 hardware (plain C) and the
+ * host user interface (currently Qt, see abc80screen.cpp).
+ *
+ * The emulator core calls these; the UI layer implements them.
+ */
 #ifndef _SCREEN_H
 #define _SCREEN_H
 
-#include "SDL.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#ifndef MAIN
-#define EXTERN extern
-#else
-#define EXTERN
-#endif 
+/* Called whenever a byte in video memory (offset 0 - 1023) changes. */
+extern void screen_write(int addr, int value);
 
-typedef struct {
-    int           r, c;        /* Location of the position on screen. */
-    int           x, y;        /* Location of the position in the image. */
-    unsigned char value;       /* Last ascii value stored in the point. */
-    int           graph_mode;  /* True if position is in graphic mode */
-} Screen_pos;
+/* Called when the ABC80 sound circuit is told to beep. */
+extern void sound_beep(void);
 
-extern void  screen_init(void);
-extern void  screen_reset(void);
-extern void  screen_write(int, int);
-extern void  screen_flush(void);
-
-extern void  get_event(void);
-extern void  key_check(void);
-
-extern volatile int event_pending;
-Uint32 post_periodic(Uint32 interval, void *param);
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _SCREEN_H */

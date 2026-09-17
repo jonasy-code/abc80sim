@@ -13,10 +13,22 @@
  * must retain this notice.
  */
 
+#ifndef _Z80_H
+#define _Z80_H
+
 #include <stdio.h>
 #include <ctype.h>
 #include <time.h>
+#include <stdint.h>
 #include <sys/types.h>
+
+#ifdef _WIN32
+typedef unsigned short ushort;
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define TRUE	(1)
 #define FALSE	(0)
@@ -25,10 +37,10 @@ typedef unsigned char uchar;
 
 struct twobyte
 {
-#ifdef SMALL_ENDIAN
-    uchar low, high;
-#else
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
     uchar high, low;
+#else
+    uchar low, high;
 #endif
 };
 
@@ -159,7 +171,7 @@ struct z80_state_struct
 extern struct z80_state_struct z80_state;
 
 extern void z80_reset(void);
-extern int z80_run(int);
+extern int z80_run(int max_instructions);
 extern void mem_init(void);
 extern uchar mem_read(ushort);
 extern void mem_write(ushort, uchar);
@@ -179,3 +191,9 @@ extern int DAsm(ushort pc, char *T, int *target);
  extern void debug_init();
  extern void debug_shell();
 */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* _Z80_H */

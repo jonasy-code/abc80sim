@@ -2,6 +2,7 @@
 #include <dirent.h>
 
 #include "z80.h"
+#include "screen.h"
 
 static uchar inports[256];
 static uchar outports[256];
@@ -291,8 +292,7 @@ z80_out(int port, uchar value)
   }
   
   if (port == 6 && value == 131) { /* beep */
-    putchar(7);
-    fflush(stdout);
+    sound_beep();
   } else if (port == 255) {        /* File IO */
     file_io(value);
   } else if (port == 254) {

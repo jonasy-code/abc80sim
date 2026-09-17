@@ -1,0 +1,146 @@
+#include "abc80machine.h"
+
+#include <QFile>
+
+extern "C" {
+#include "z80.h"
+}
+
+/* The keyboard is read by the ROM on port 56; bit 7 means "key down". */
+static const int KeyboardPort      = 56;
+static const int KeyboardInterrupt = 26;
+
+Abc80Machine::Abc80Machine(QObject *parent)
+    : QObject(parent), m_keyCode(0)
+{
+    mem_init();
+    io_init();
+
+    m_timer.setTimerType(Qt::PreciseTimer);
+    m_timer.setInterval(FrameMilliseconds);
+    connect(&m_timer, &QTimer::timeout, this, &Abc80Machine::frame);
+}
+
+bool Abc80Machine::loadBinary(const QString &path, QString *error)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        if (error) *error = QStringLiteral("Can't open %1").arg(path);
+        return false;
+    }
+    QByteArray data = f.read(0x4000);
+    memcpy(mem_rom_address(), data.constData(), data.size());
+    return true;
+}
+
+static int hexDigit(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+static int hexByte(const QByteArray &line, int pos)
+{
+    if (pos + 1 >= line.size())
+        return -1;
+    int hi = hexDigit(line[pos]);
+    int lo = hexDigit(line[pos + 1]);
+    if (hi < 0 || lo < 0)
+        return -1;
+    return (hi << 4) | lo;
+}
+
+/*
+ * Load an Intel-hex file. Only data (type 0) and end-of-file (type 1)
+ * records are handled; the checksum is not verified.
+ */
+bool Abc80Machine::loadHex(const QString &path, QString *error)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        if (error) *error = QStringLiteral("Can't open %1").arg(path);
+        return false;
+    }
+
+    uchar *memory = mem_rom_address();
+    int lineno = 0;
+    while (!f.atEnd()) {
+        QByteArray line = f.readLine().trimmed();
+        lineno++;
+        if (line.isEmpty())
+            continue;
+        if (line[0] != ':') {
+            if (error)
+                *error = QStringLiteral("%1:%2: invalid Intel-hex record")
+                             .arg(path).arg(lineno);
+            return false;
+        }
+        int len  = hexByte(line, 1);
+        int ahi  = hexByte(line, 3);
+        int alo  = hexByte(line, 5);
+        int type = hexByte(line, 7);
+        if (len < 0 || ahi < 0 || alo < 0 || type < 0) {
+            if (error)
+                *error = QStringLiteral("%1:%2: malformed Intel-hex record")
+                             .arg(path).arg(lineno);
+            return false;
+        }
+        if (type == 1)
+            break;
+        if (type != 0)
+            continue;
+
+        int address = (ahi << 8) | alo;
+        for (int i = 0; i < len; i++) {
+            int b = hexByte(line, 9 + 2 * i);
+            if (b < 0) {
+                if (error)
+                    *error = QStringLiteral("%1:%2: short Intel-hex record")
+                                 .arg(path).arg(lineno);
+                return false;
+            }
+            memory[(address + i) & 0xffff] = static_cast<uchar>(b);
+        }
+    }
+    return true;
+}
+
+void Abc80Machine::reset()
+{
+    z80_reset();
+}
+
+void Abc80Machine::start()
+{
+    m_timer.start();
+}
+
+void Abc80Machine::stop()
+{
+    m_timer.stop();
+}
+
+/*
+ * One 20 ms frame: raise the NMI, then run the CPU for a slice.
+ */
+void Abc80Machine::frame()
+{
+    z80_state.nminterrupt = 1;
+    z80_run(InstructionsPerFrame);
+}
+
+void Abc80Machine::keyPressed(int code)
+{
+    m_keyCode = (code & 0x7f) | 0x80;
+    set_in_port(KeyboardPort, static_cast<uchar>(m_keyCode));
+    z80_state.i_vector = KeyboardInterrupt;
+    z80_state.interrupt = 1;
+}
+
+void Abc80Machine::keyReleased()
+{
+    m_keyCode &= 0x7f;
+    set_in_port(KeyboardPort, static_cast<uchar>(m_keyCode));
+}

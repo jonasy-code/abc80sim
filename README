@@ -1,11 +1,11 @@
-This directory contains the source for an ABC80 emulator under X-windows. The
+This directory contains the source for an ABC80 emulator using Qt. The
 program is built around a Z80 emulator by David Gingold <gingold@think.com>
 and Alec Wolman <wolman@crl.dec.com> who wrote it to use in an emulator for
 TRS-80. I have corrected a few bugs in the emulator and also modified it
 slightly to fit in the ABC80 model.
 
-Beware that the program runs at maximum CPU at all times, it never
-blocks for IO except when reading and writing files.
+The emulated CPU runs in 20 ms time slices driven by the host event
+loop, so the emulator no longer uses a full CPU core.
 
 The program emulates most of the functionality in the ABC80 including
 the real time clock. The sound chip, and most of the PIO functions
@@ -13,10 +13,6 @@ the real time clock. The sound chip, and most of the PIO functions
 however a new device called UNX: which get installed as the default
 device. This allows reading and writing of files to the UNIX
 filesystem. The list of error code explanations is now emulated :-)
-
-If the program crashes your X-server will probably be left with auto-repeat
-turned off. This is fixed with the command: "xset r". It might be a good idea
-to define a shell alias as "abc80; xset r".
 
 
 Have fun!
@@ -27,25 +23,34 @@ Have fun!
 Building and installation
 -------------------------
 
-1. Edit the Makefile. You might need to change the compiler and its
-   options. You need an ANSI-C compiler.
-   You will probably also like to change the following macros: 
-   ABCDIR, BINDIR, MANDIR and MANEXT.
+The emulator is written in C with a Qt 6 front end and is built with
+CMake. It runs on macOS, Linux and Windows.
 
-   ABCDIR should point to a directory where some
-   program specific files are stored, the PROM contents for example. The font
-   used in the window are also stored in a directory in ABCDIR.
+1. Install Qt 6 and CMake. On macOS with Homebrew:
 
-   BINDIR should point to the directory where the executable
-   program should be installed. 
+       brew install qt cmake
 
-   MANDIR should point to the directory where the manual page should
-   be installed with extension indicated by MANEXT
+2. Configure and build:
 
-   The variable DEFINES should be used for any other configuration options,
-   read the Makefile to see what options are available.
+       cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+       cmake --build build
 
-2. Type "make install". Hopefully that will be enough.
+3. Run ./build/abc80. The PROM contents and device drivers are compiled
+   into the executable, so nothing else needs to be installed. Files
+   accessed through the UNX: device are read from and written to the
+   current working directory.
+
+Source layout:
+
+   z80.c, z80dis.c        Z80 CPU emulator and disassembler
+   abc80_mem.c            Memory map (ROM, video memory, RAM)
+   io.c, disk.c           I/O ports, UNX:/LIB: devices, disk emulation
+   abc80font.c            The ABC80 character generator as bitmaps
+   screen.h               Interface from the emulated hardware to the UI
+   abc80machine.cpp       Runs the CPU in 20 ms slices from the Qt event
+                          loop, raises the 50 Hz NMI, loads ROM images
+   abc80screen.cpp        Qt widget: screen rendering and keyboard
+   main.cpp               Command line handling and start-up
 
 
 Acknowledgments

@@ -25,8 +25,8 @@
  * There are undobutedly bugs in the emulator.  If you discover any,
  * please do send a report.
  */
+#include <stdlib.h>
 #include "z80.h"
-#include "screen.h"
 
 /*
  * The state of our Z-80 registers is kept in this structure:
@@ -244,7 +244,7 @@ static void do_flags_dec_byte(int value)
 {
     uchar clear, set;
 
-    clear = ~(OVERFLOW_MASK | HALF_CARRY_MASK
+    clear = (uchar)~(OVERFLOW_MASK | HALF_CARRY_MASK
 	      | ZERO_MASK | SIGN_MASK);
     set = SUBTRACT_MASK;
 
@@ -264,7 +264,7 @@ static void do_flags_inc_byte(int value)
 {
     uchar clear, set;
 
-    clear = ~(SUBTRACT_MASK | OVERFLOW_MASK
+    clear = (uchar)~(SUBTRACT_MASK | OVERFLOW_MASK
 	      | HALF_CARRY_MASK | ZERO_MASK | SIGN_MASK);
     set = 0;
 
@@ -291,7 +291,7 @@ static void do_and_byte(int value)
 
     result = (REG_A &= value);
 
-    clear = ~(CARRY_MASK | SUBTRACT_MASK | PARITY_MASK
+    clear = (uchar)~(CARRY_MASK | SUBTRACT_MASK | PARITY_MASK
 	      | ZERO_MASK | SIGN_MASK);
     set = HALF_CARRY_MASK;
 
@@ -312,7 +312,7 @@ static void do_or_byte(int value)
 
     result = (REG_A |= value);
 
-    clear = ~(CARRY_MASK | SUBTRACT_MASK | PARITY_MASK
+    clear = (uchar)~(CARRY_MASK | SUBTRACT_MASK | PARITY_MASK
 	      | HALF_CARRY_MASK | ZERO_MASK | SIGN_MASK);
     set = 0;
 
@@ -333,7 +333,7 @@ static void do_xor_byte(int value)
 
     result = (REG_A ^= value);
 
-    clear = ~(CARRY_MASK | SUBTRACT_MASK | PARITY_MASK
+    clear = (uchar)~(CARRY_MASK | SUBTRACT_MASK | PARITY_MASK
 	      | HALF_CARRY_MASK | ZERO_MASK | SIGN_MASK);
     set = 0;
 
@@ -514,7 +514,7 @@ static void do_test_bit(int value, int bit)
 {
     uchar clear, set;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | OVERFLOW_MASK | SUBTRACT_MASK);
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | OVERFLOW_MASK | SUBTRACT_MASK);
     set = HALF_CARRY_MASK;
 
     if((value & (1 << bit)) == 0)
@@ -533,7 +533,7 @@ static int rl_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -570,7 +570,7 @@ static int rr_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -607,7 +607,7 @@ static int rlc_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -638,7 +638,7 @@ static int rrc_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -672,7 +672,7 @@ static void do_rla(void)
 {
     uchar clear, set;
 
-    clear = ~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
+    clear = (uchar)~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
     if(REG_A & 0x80)
@@ -694,7 +694,7 @@ static void do_rra(void)
 {
     uchar clear, set;
 
-    clear = ~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
+    clear = (uchar)~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
     if(REG_A & 0x1)
@@ -715,7 +715,7 @@ static void do_rlca(void)
 {
     uchar clear, set;
 
-    clear = ~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
+    clear = (uchar)~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
     if(REG_A & 0x80)
@@ -734,7 +734,7 @@ static void do_rrca(void)
 {
     uchar clear, set;
 
-    clear = ~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
+    clear = (uchar)~(HALF_CARRY_MASK | SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
     if(REG_A & 0x1)
@@ -754,7 +754,7 @@ static int sla_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -779,7 +779,7 @@ static int sra_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -810,7 +810,7 @@ static int srl_byte(int value)
     uchar clear, set;
     int result;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK | CARRY_MASK);
     set = 0;
 
@@ -894,7 +894,7 @@ static void do_ld_a_i(void)
 {
     uchar clear, set;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | OVERFLOW_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | OVERFLOW_MASK |
 	      SUBTRACT_MASK);
     set = 0;
 
@@ -915,7 +915,7 @@ static void do_ld_a_r(void)
 {
     uchar clear, set;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | OVERFLOW_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | OVERFLOW_MASK |
 	      SUBTRACT_MASK);
     set = 0;
 
@@ -1057,7 +1057,7 @@ static void do_rld(void)
     int old_value, new_value;
     uchar clear, set;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK);
     set = 0;
 
@@ -1088,7 +1088,7 @@ static void do_rrd(void)
     int old_value, new_value;
     uchar clear, set;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK | PARITY_MASK |
 	      SUBTRACT_MASK);
     set = 0;
 
@@ -1180,7 +1180,7 @@ static int in_with_flags(int port)
     int value;
     uchar clear, set;
 
-    clear = ~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK |
+    clear = (uchar)~(SIGN_MASK | ZERO_MASK | HALF_CARRY_MASK |
 	      PARITY_MASK | SUBTRACT_MASK);
     set = 0;
 
@@ -2625,32 +2625,24 @@ static void do_ED_instruction(void)
 /*#define MEM_READ(a) ((a < 0x3000) ? memory[a] : mem_read(a));*/
 /* #define MEM_READ(a) (((((a) - 0x3000) & 0xffff) >= 0xc00) ? memory[a] : mem_read(a)) */
 
-int z80_run(int continuous)
+/*
+ * Execute at most max_instructions Z80 instructions and return.
+ * The caller (the machine driver) is responsible for calling this
+ * periodically and for raising interrupts between slices.
+ */
+int z80_run(int max_instructions)
 {
     uchar instruction;
     ushort address; /* generic temps */
 
     /* loop to do a z80 instruction */
     do {
-        /*
-         * Special hack for ABC80
-         */
-        {
-	  if (TRACE) {
+	if (TRACE) {
 	    diffstate();
 	    putchar('\n');
 	    printf("PC=%04X ", z80_state.pc.word);
 	    disassemble(z80_state.pc.word);
-	  }
-
-	  extern volatile int event_pending;
-	  void check_event(void);
-	  if ( event_pending )
-	    check_event();
 	}
-        /*
-         * End of special hack.
-         */            
 
 	/* Check for an interrupt */
 	if(z80_state.nminterrupt)
@@ -3812,7 +3804,7 @@ int z80_run(int continuous)
 /*	    disassemble(REG_PC);*/
 /*	    error("unsupported instruction");*/
 	}
-    } while (continuous);
+    } while (--max_instructions > 0);
     return 0;
 }
 
