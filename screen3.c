@@ -23,25 +23,14 @@
 #define FRAMEHEIGHT  10
 
 #define EVENT_MASK (KeyPressMask | KeyReleaseMask | FocusChangeMask\
-                    | EnterWindowMask | LeaveWindowMask\
-                    | ButtonPressMask | ButtonReleaseMask | PointerMotionMask\
-                    | StructureNotifyMask)
+                    | EnterWindowMask | LeaveWindowMask)
 
 #define NORMAL  0
 #define GRAPHIC 1
 
 
-/*
- * The bitmap for the error list.
- */
-#include "errlist.xbm"
-static Pixmap errlist_pm;
-
-
 static Display  *x_display;
 static Window    x_window;
-static Window    err_window;
-static int       err_y;
 static int       x_screen;
 static GC        norm_gc;
 static GC        inv_gc;
@@ -130,81 +119,6 @@ get_event(void)
         if (!(--keycount)) {
             portval &= 0x7f;
             set_in_port(56, portval);
-        }
-        break;
-
-      case ButtonPress:
-        {
-            XButtonPressedEvent *ev = (XButtonPressedEvent *)&event;
-
-            if (ev->window == err_window) {
-                dragging = 1;
-                last_y = ev->y;
-            }
-        }
-        break;
-
-      case ButtonRelease:
-        dragging = 0;
-        break;
-
-      case MotionNotify:
-        {
-            XPointerMovedEvent *ev = (XPointerMovedEvent *)&event;
-            Window tmp;
-            int x, y;
-            unsigned int button_status;
-
-            XQueryPointer(x_display, err_window, &tmp, &tmp, &x, &y, &x, &y,
-                          &button_status);
-            button_status &= (Button1Mask | Button2Mask | Button3Mask);
-            if (button_status == 0) {
-                dragging = 0;
-            }
-
-            if (dragging) {
-                if (err_y + ev->y - last_y < winheight - errlist_height) {
-                    last_y += (ev->y - last_y -  winheight + errlist_height 
-                               + err_y);
-                    err_y = winheight - errlist_height;
-                } else if (err_y + ev->y - last_y > winheight) {
-                    last_y += (ev->y - last_y -  winheight + err_y);
-                    err_y = winheight;
-                } else {
-                    err_y += (ev->y - last_y);
-                }
-
-                XTranslateCoordinates(x_display, x_window,
-                                      RootWindow(x_display, x_screen), 
-                                      20, err_y, 
-                                      &x, &y, &tmp);
-                XMoveWindow(x_display, err_window, x, y);
-                XSync(x_display, True);
-            }
-        }
-        break;
-
-      case ConfigureNotify:
-        {
-            XConfigureEvent *ev = (XConfigureEvent *)&event;
-            Window tmp;
-            int x, y;
-
-            XTranslateCoordinates(x_display, x_window,
-                                  RootWindow(x_display, x_screen), 
-                                  20, err_y, 
-                                  &x, &y, &tmp);
-            XMoveWindow(x_display, err_window, x, y);
-        }
-        break;
-
-      case MapNotify:
-        {
-            XConfigureEvent *ev = (XConfigureEvent *)&event;
-
-            if (ev->window == err_window) {
-                XRaiseWindow(x_display, x_window);
-            }
         }
         break;
 
@@ -359,48 +273,10 @@ XEvent ev;
         }
     }
     
-    errlist_pm = XCreateBitmapFromData(x_display, x_window, errlist_bits,
-                                       errlist_width, errlist_height);
-    err_window = XCreateSimpleWindow(x_display, 
-                                     RootWindow(x_display, x_screen),
-                                     0, 400, errlist_width,
-                                     errlist_height + 20, 0, 
-                                     BlackPixel(x_display, x_screen), 
-                                     WhitePixel(x_display, x_screen));
-    XChangeWindowAttributes(x_display, err_window, 
-                            CWBackingStore | CWEventMask, &win_attr);
-    XSetTransientForHint(x_display, err_window, x_window);
-
     XMapWindow(x_display, x_window);
     XWindowEvent(x_display, x_window, StructureNotifyMask, &ev);
-
-    {
-        Window tmp;
-        int x, y;
-
-        err_y = winheight - errlist_height;
-        XTranslateCoordinates(x_display, x_window,
-                              RootWindow(x_display, x_screen), 
-                              20, err_y, 
-                              &x, &y, &tmp);
-        XMoveWindow(x_display, err_window, x, y);
-    }
-    XMapWindow(x_display, err_window);
-#ifdef ARRRRGHHH
-    {
-        Window w[2];
-
-        w[0] = x_window;
-        w[1] = err_window;
-        XRestackWindows(x_display, w, 2);
-    }
-#endif 
     XRaiseWindow(x_display, x_window);
     XSync(x_display, FALSE);
-
-    XCopyPlane(x_display, errlist_pm, err_window, inv_gc, 0, 0,
-               errlist_width, errlist_height, 
-               0, 0, 1);
 
     /*
      * Set up handling of the keyboard.
