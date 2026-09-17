@@ -1,0 +1,8 @@
+\#*
+*~
+*.o
+*.obj
+*.exe
+abcdisk
+abcdir
+.DS_Store
