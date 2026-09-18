@@ -8,8 +8,8 @@ The emulated CPU runs in 20 ms time slices driven by the host event
 loop, so the emulator no longer uses a full CPU core.
 
 The program emulates most of the functionality in the ABC80 including
-the real time clock. The sound chip, and most of the PIO functions
-(like the casette-tape inteface) are not emulated though. There is
+the real time clock and the SN76477 sound chip. Most of the PIO
+functions (like the casette-tape inteface) are not emulated though. There is
 however a new device called UNX: which get installed as the default
 device. This allows reading and writing of files to the UNIX
 filesystem. The list of error code explanations is now emulated :-)
@@ -42,14 +42,26 @@ CMake. It runs on macOS, Linux and Windows.
 
 Source layout:
 
-   z80.c, z80dis.c        Z80 CPU emulator and disassembler
+   z80.c, z80dis.c        Z80 CPU emulator (T-state counting, undocumented
+                          instructions) and disassembler, from H. Peter
+                          Anvin's abc80sim
+   z80irq.c               Interrupt controller: Z80 daisy chain priorities,
+                          vectors and end-of-interrupt on RETI
+   trace.c                Optional tracing of CPU, I/O etc. (--trace)
+   compiler.h             Small portability layer used by the core
+   abcio.h                I/O layer interface (keyboard, ABC-bus devices)
    abc80_mem.c            Memory map (ROM, video memory, RAM)
    io.c, disk.c           I/O ports, UNX:/LIB: devices, disk emulation
+   rtc.c                  Real time clock on the ABC-bus (select 55)
+   sound.c                SN76477 sound generator (port 6)
    abc80font.c            The ABC80 character generator as bitmaps
    screen.h               Interface from the emulated hardware to the UI
-   abc80machine.cpp       Runs the CPU in 20 ms slices from the Qt event
-                          loop, raises the 50 Hz NMI, loads ROM images
+   abc80machine.cpp       Runs the CPU from the Qt event loop: each 20 ms
+                          frame raises the 50 Hz NMI and executes the
+                          T-states a 3 MHz clock produces in 20 ms
+                          (--speed changes the clock), loads ROM images
    abc80screen.cpp        Qt widget: screen rendering and keyboard
+   abc80audio.cpp         Qt audio output feeding from sound.c
    main.cpp               Command line handling and start-up
 
 
@@ -80,7 +92,7 @@ DIAB
   Gave me permission to distribute the PROM-contents.
 
 Kjell Enblom <kjell-e@lysator.liu.se>
-  Lent me his copy of "Avancerad programmering på ABC80"
+  Lent me his copy of "Avancerad programmering pÃ¥ ABC80"
 
 
 Revision history

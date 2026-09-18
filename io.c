@@ -2,6 +2,8 @@
 #include <dirent.h>
 
 #include "z80.h"
+#include "z80irq.h"
+#include "abcio.h"
 #include "screen.h"
 
 static uchar inports[256];
@@ -28,10 +30,33 @@ static struct {
 /*
  * Set a port to a value which the z80 can read later.
  */
-void
+static void
 set_in_port(int port, uchar value)
 {
     inports[port] = value;
+}
+
+/*
+ * Keyboard, connected to PIO channel A: data on port 56, control
+ * (including the interrupt vector) on port 57. Bit 7 of the data is
+ * set while a key is held down.
+ */
+#define KEYB_DOWN 0x80
+
+static struct z80_irq keyb_irq = IRQ(IRQ80_PIOA, NULL, NULL, NULL);
+static unsigned int keyb_data;
+
+void
+keyboard_down(int code)
+{
+    keyb_data = (code & 0x7f) | KEYB_DOWN;
+    z80_interrupt(&keyb_irq);
+}
+
+void
+keyboard_up(void)
+{
+    keyb_data &= ~KEYB_DOWN;
 }
 
 
@@ -272,9 +297,7 @@ file_io(uchar function)
 int abcbus_select = -1;
 
 
-extern void disk_reset(void);
-extern void disk_out(int, int, int);
-extern int disk_in(int, int);
+#define ABCBUS_RTC 55
 
 /*
  * This function is called from the z80 at an OUT instruction.
@@ -291,8 +314,11 @@ z80_out(int port, uchar value)
     disk_out(abcbus_select, port, value);
   }
   
-  if (port == 6 && value == 131) { /* beep */
-    sound_beep();
+  if (port == 6) {                 /* SN76477 sound generator */
+    sound_out(value);
+  } else if (port == 57) {         /* PIO A control: interrupt vector */
+    if (!(value & 1))
+      keyb_irq.vector = value;
   } else if (port == 255) {        /* File IO */
     file_io(value);
   } else if (port == 254) {
@@ -324,7 +350,9 @@ z80_in(int port)
   if ( port == 0 || port == 1 ) {
     int v = 0xff;
 
-    if ( abcbus_select != -1 )
+    if ( abcbus_select == ABCBUS_RTC )
+      v = rtc_in(port);
+    else if ( abcbus_select != -1 )
       v = disk_in(abcbus_select, port);
 
     return v;
@@ -334,10 +362,8 @@ z80_in(int port)
     lib_getchar();
   }
   
-  if (port == 56) {
-    int v = inports[port];
-    inports[port] &= ~0x80;
-    return v;
+  if (port == 56) {                /* Keyboard data */
+    return keyb_data;
   }
   
   return (int)inports[port];
@@ -351,4 +377,5 @@ io_init(void)
     for (i = 0; i < 8; i++) {
         files[i].u.fp = NULL;
     }
+    z80_register_irq(&keyb_irq);
 }

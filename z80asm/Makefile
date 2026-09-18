@@ -1,7 +1,7 @@
 # Makefile to make z80 macro assembler.
 
-CC=gcc -traditional
-CFLAGS = -O2
+CC=gcc
+CFLAGS = -O3
 
 all:	zmac zdis
 

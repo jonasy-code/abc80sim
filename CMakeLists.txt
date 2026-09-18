@@ -1,25 +1,30 @@
 cmake_minimum_required(VERSION 3.16)
 project(abc80 VERSION 1.2 LANGUAGES C CXX)
 
-set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia)
 qt_standard_project_setup()
 
 qt_add_executable(abc80
     # Emulated hardware (plain C)
     z80.c
     z80dis.c
+    z80irq.c
+    trace.c
     abc80_mem.c
     io.c
     disk.c
+    rtc.c
+    sound.c
     abc80font.c
     # Qt front end
     main.cpp
     abc80machine.cpp
     abc80screen.cpp
+    abc80audio.cpp
 )
 
 # ROM images are compiled into the executable so it is self-contained.
@@ -28,7 +33,7 @@ qt_add_resources(abc80 "roms"
     FILES abcprom ufddos.hex abcdev.hex
 )
 
-target_link_libraries(abc80 PRIVATE Qt6::Widgets)
+target_link_libraries(abc80 PRIVATE Qt6::Widgets Qt6::Multimedia)
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(abc80 PRIVATE -Wall)

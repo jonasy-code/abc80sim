@@ -44,6 +44,30 @@ uchar *mem_get_addr(ushort address)
 }
 
 
+/*
+ * Instruction fetches. The ABC80 has no special behaviour on M1
+ * cycles, so these are plain reads.
+ */
+uchar mem_fetch(ushort address)
+{
+    return memory[address];
+}
+
+uchar mem_fetch_m1(ushort address)
+{
+    return memory[address];
+}
+
+ushort mem_fetch_word(ushort address)
+{
+    return memory[address] | (memory[(ushort)(address + 1)] << 8);
+}
+
+/* Memory access tracing is not implemented for the ABC80 map. */
+void tracemem(void)
+{
+}
+
 uchar mem_read(ushort address)
 {
     if (DEBUG_READ(address)) {

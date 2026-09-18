@@ -3,15 +3,24 @@
 #include <QFile>
 
 extern "C" {
+#include "abcio.h"
 #include "z80.h"
 }
 
-/* The keyboard is read by the ROM on port 56; bit 7 means "key down". */
-static const int KeyboardPort      = 56;
-static const int KeyboardInterrupt = 26;
+/*
+ * The Z80 core calls this before every instruction; returning true
+ * makes z80_run() return. We stop when the current frame's T-state
+ * budget is used up.
+ */
+static uint64_t s_frameEnd;
+
+extern "C" bool z80_poll_external(void)
+{
+    return TSTATE >= s_frameEnd;
+}
 
 Abc80Machine::Abc80Machine(QObject *parent)
-    : QObject(parent), m_keyCode(0)
+    : QObject(parent), m_mhz(DefaultClockMHz), m_halted(false)
 {
     mem_init();
     io_init();
@@ -107,9 +116,17 @@ bool Abc80Machine::loadHex(const QString &path, QString *error)
     return true;
 }
 
+void Abc80Machine::setClockMHz(double mhz)
+{
+    if (mhz > 0.0)
+        m_mhz = mhz;
+}
+
 void Abc80Machine::reset()
 {
     z80_reset();
+    m_halted = false;
+    s_frameEnd = TSTATE;
 }
 
 void Abc80Machine::start()
@@ -123,24 +140,22 @@ void Abc80Machine::stop()
 }
 
 /*
- * One 20 ms frame: raise the NMI, then run the CPU for a slice.
+ * One 20 ms frame: raise the NMI, then run the CPU for the number of
+ * T-states the emulated clock produces in that time.
  */
 void Abc80Machine::frame()
 {
-    z80_state.nminterrupt = 1;
-    z80_run(InstructionsPerFrame);
+    s_frameEnd += static_cast<uint64_t>(m_mhz * 1e6 * FrameMilliseconds / 1000.0);
+    z80_nmi();
+    m_halted = z80_run(true, m_halted);
 }
 
 void Abc80Machine::keyPressed(int code)
 {
-    m_keyCode = (code & 0x7f) | 0x80;
-    set_in_port(KeyboardPort, static_cast<uchar>(m_keyCode));
-    z80_state.i_vector = KeyboardInterrupt;
-    z80_state.interrupt = 1;
+    keyboard_down(code);
 }
 
 void Abc80Machine::keyReleased()
 {
-    m_keyCode &= 0x7f;
-    set_in_port(KeyboardPort, static_cast<uchar>(m_keyCode));
+    keyboard_up();
 }

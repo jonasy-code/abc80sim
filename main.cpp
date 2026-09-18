@@ -7,9 +7,14 @@
 
 #include <cstdio>
 
+#include "abc80audio.h"
 #include "abc80machine.h"
 #include "abc80screen.h"
 #include "patchlevel.h"
+
+extern "C" {
+#include "trace.h"
+}
 
 static bool fail(const QString &message)
 {
@@ -29,8 +34,16 @@ int main(int argc, char **argv)
     parser.addVersionOption();
     QCommandLineOption noBasic("b", "Don't load the BASIC interpreter PROM.");
     QCommandLineOption noDevice("d", "Don't load the UNX: device driver.");
+    QCommandLineOption speed(QStringList() << "s" << "speed",
+                             "CPU clock in MHz (default 3.0).", "mhz");
+    QCommandLineOption trace(QStringList() << "t" << "trace",
+                             "Trace events: cpu, io, disk, all (comma separated).", "events");
+    QCommandLineOption traceFile("tracefile", "Write trace output to a file.", "file");
     parser.addOption(noBasic);
     parser.addOption(noDevice);
+    parser.addOption(speed);
+    parser.addOption(trace);
+    parser.addOption(traceFile);
     parser.addPositionalArgument("hexfile", "Intel-hex files to load.", "[hexfile...]");
     parser.process(app);
 
@@ -38,10 +51,34 @@ int main(int argc, char **argv)
     screen.setWindowTitle("ABC80");
 
     Abc80Machine machine;
+    Abc80Audio audio;
     QObject::connect(&screen, &Abc80Screen::keyPressed,
                      &machine, &Abc80Machine::keyPressed);
     QObject::connect(&screen, &Abc80Screen::keyReleased,
                      &machine, &Abc80Machine::keyReleased);
+
+    if (parser.isSet(trace)) {
+        int flags = 0;
+        for (const QString &ev : parser.value(trace).split(',', Qt::SkipEmptyParts)) {
+            if (ev == "cpu")       flags |= TRACE_CPU;
+            else if (ev == "io")   flags |= TRACE_IO;
+            else if (ev == "disk") flags |= TRACE_DISK;
+            else if (ev == "cas")  flags |= TRACE_CAS;
+            else if (ev == "pr")   flags |= TRACE_PR;
+            else if (ev == "all")  flags |= TRACE_ALL;
+            else
+                return fail(QStringLiteral("unknown trace event: %1").arg(ev)), 1;
+        }
+        trace_init(flags, parser.value(traceFile).toUtf8().constData());
+    }
+
+    if (parser.isSet(speed)) {
+        bool ok = false;
+        double mhz = parser.value(speed).toDouble(&ok);
+        if (!ok || mhz <= 0.0)
+            return fail("invalid --speed value"), 1;
+        machine.setClockMHz(mhz);
+    }
 
     QString error;
     if (!parser.isSet(noBasic)) {

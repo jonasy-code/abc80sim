@@ -14,8 +14,8 @@ extern "C" {
 /* Called whenever a byte in video memory (offset 0 - 1023) changes. */
 extern void screen_write(int addr, int value);
 
-/* Called when the ABC80 sound circuit is told to beep. */
-extern void sound_beep(void);
+/* Called when the Z80 writes to the sound generator (port 6). */
+extern void sound_out(int value);
 
 #ifdef __cplusplus
 }

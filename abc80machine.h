@@ -16,14 +16,18 @@ class Abc80Machine : public QObject
 public:
     /*
      * The ABC80 raised a non maskable interrupt every 20 ms (50 Hz)
-     * from the video circuitry. The Z80A ran at 3 MHz; the core does
-     * not count T-states, so we approximate the CPU speed with a
-     * fixed number of instructions per frame.
+     * from the video circuitry. Each frame the Z80 core runs until
+     * it has consumed the number of T-states a 3 MHz clock produces
+     * in 20 ms.
      */
-    static const int FrameMilliseconds    = 20;
-    static const int InstructionsPerFrame = 12000;
+    static const int FrameMilliseconds = 20;
+    static constexpr double DefaultClockMHz = 3.0;
 
     explicit Abc80Machine(QObject *parent = nullptr);
+
+    /* Emulated CPU clock. */
+    void   setClockMHz(double mhz);
+    double clockMHz() const { return m_mhz; }
 
     /* Load a raw 16K ROM image (the BASIC interpreter) at address 0. */
     bool loadBinary(const QString &path, QString *error);
@@ -43,7 +47,8 @@ private slots:
 
 private:
     QTimer m_timer;
-    int    m_keyCode;
+    double m_mhz;
+    bool   m_halted;
 };
 
 #endif /* ABC80MACHINE_H */
