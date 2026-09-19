@@ -1,7 +1,11 @@
 # Makefile to make z80 macro assembler.
 
-CC=gcc
-CFLAGS = -O3
+# The sources are pre-ANSI C from the 1980s; the flags below let a
+# modern clang or gcc compile them. Requires yacc or bison.
+CC=cc
+CFLAGS = -O2 -std=gnu89 -w -Wno-return-mismatch -Wno-error=int-conversion \
+         -Wno-error=incompatible-pointer-types \
+         -Wno-error=implicit-function-declaration -Wno-error=implicit-int
 
 all:	zmac zdis
 
@@ -23,7 +27,7 @@ install_man:
 	cp zdis.1 /usr/man/manl/zdis.l
 
 clean:
-	rm -f zdis.o zmac.o mio.o y.tab.c y.tab.o a.out core
+	rm -f zdis zmac zdis.o zmac.o mio.o y.tab.c y.tab.o a.out core
 
 shar: zmac.shar.1 zmac.shar.2
 

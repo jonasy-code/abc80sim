@@ -86,8 +86,20 @@ int main(int argc, char **argv)
             return fail(error), 1;
     }
     if (!parser.isSet(noDevice)) {
-        if (!machine.loadHex(":/rom/ufddos.hex", &error))
-            return fail(error), 1;
+        /*
+         * UFD-DOS (the floppy disk operating system, ufddos.hex, loaded
+         * at 6000H) is currently disabled: its init installs the floppy
+         * as default device in front of UNX:, and the disk emulation in
+         * disk.c has no images to serve yet. The ROM image is still
+         * compiled in as a resource. To re-enable it, load it here before
+         * the UNX: driver (the driver's startup hook at 604BH then
+         * replaces the one in UFD-DOS), and make the driver's Init in
+         * abcdev.asm jump to the UFD-DOS init again (see the comment
+         * there):
+         *
+         *   if (!machine.loadHex(":/rom/ufddos.hex", &error))
+         *       return fail(error), 1;
+         */
         if (!machine.loadHex(":/rom/abcdev.hex", &error))
             return fail(error), 1;
     }

@@ -7,3 +7,6 @@ abcdisk
 abcdir
 .DS_Store
 build/
+z80asm/zmac
+z80asm/zdis
+z80asm/y.tab.c

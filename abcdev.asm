@@ -13,9 +13,12 @@ Buf0    EQU             0F500H          ; First disk buffer
 Closef  EQU             00023H          ; Close file subroutine
 
 ;
-; This position in the memory is sampled by
-; the ABC80 initialization routine and if
-; it is not 0 it makes a CALL to the address.
+; After the BASIC ROM has set up its device list it looks at address
+; 604BH (in the DOS PROM area) and, if it finds a JP instruction there
+; (opcode 0C3H), CALLs it. UFD-DOS has "JP 404BH" in that slot, which
+; is how this driver gets called when UFD-DOS is loaded. When UFD-DOS
+; is not loaded we must provide the hook ourselves (see the end of this
+; file), so this driver works either way.
 ;
         ORG             0404BH
         JP              Init
@@ -55,7 +58,20 @@ Init:
 	LD		(Libdev),HL
         LD              HL,Unxdev
         LD              (Devlst),HL
-	JP		6543h		; Initialize DOS
+;
+; UFD-DOS (ufddos.hex, loaded at 6000H) is currently not used, so we
+; simply return here and UNX: stays the default device.
+;
+; To re-enable the disk system: replace the RET below with
+;         JP              6543h           ; Initialize UFD-DOS
+; reassemble this file with z80asm/zmac to get a new abcdev.hex, and
+; load ufddos.hex again in main.cpp (see the comment there). Note that
+; the UFD-DOS init installs its own device list, with the floppy as
+; default device, in front of the entries above; to keep UNX: as
+; default the entries would have to be installed after that call
+; instead of before it.
+;
+        RET
 
 ;
 ; Jumptable at device driver entry
@@ -208,4 +224,13 @@ Libblout:
         RET
 
 Exit:   HALT
+
+;
+; The hook the BASIC ROM calls at startup (see the top of this file).
+; When UFD-DOS is loaded after this file its own "JP 404BH" replaces
+; this instruction, which has the same effect.
+;
+        ORG             0604BH
+        JP              Init
+
         END

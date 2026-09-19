@@ -7,7 +7,7 @@
 #include <stdio.h>
 #define MALLOC_SIZE 10000
 
-unsigned char *malloc(), *realloc();
+#include <stdlib.h>
 
 static unsigned char *mhead;		/* pointer to start of malloc()d area */
 static unsigned char *mend;			/* pointer to current (just beyond) EOF*/

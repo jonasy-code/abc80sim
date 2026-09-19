@@ -133,7 +133,7 @@ FILE	*fout,
 	*fin[NEST_IN],
 	*now_file ;
 
-char *malloc() ;
+#include <stdlib.h>
 
 int	pass2;	/*set when pass one completed*/
 int	dollarsign ;	/* location counter */
@@ -295,7 +295,7 @@ int	ac;
 	return(ac);
 }
 
-#include <varargs.h>
+#include <stdarg.h>
 
 /*
  *  put values in buffer for outputing
@@ -303,14 +303,10 @@ int	ac;
 
 /*VARARGS*/
 /*ARGSUSED*/
-emit(va_alist)
-va_dcl
+emit(int bytes, ...)
 {	
-	register int bytes;
 	va_list ap;
-	va_start(ap);
-
-	bytes = va_arg(ap,int);
+	va_start(ap, bytes);
 
 	while	(--bytes >= 0)
 		if (emitptr >= &emitbuf[EMITBUFFERSIZE])
@@ -671,6 +667,8 @@ iflist()
 }
 
 
+char  *cp;
+int  i;
 %}
 
 %union	{
@@ -757,11 +755,6 @@ iflist()
 %left UNARY
 %%
 
-%{
-char  *cp;
-int  i;
-%}
-
 program:
 	statements
 |
@@ -842,17 +835,17 @@ statement:
 		else {
 			if (pass2) {
 				*++ifptr = *expifp++;
-				if (*ifptr != !(yypv[2].ival)) err[pflag]++;
+				if (*ifptr != !($2)) err[pflag]++;
 			} else {
 				if (expifp >= expifmax)
 					error("Too many ifs!");
-				*expifp++ = !(yypv[2].ival);
-				*++ifptr = !(yypv[2].ival);
+				*expifp++ = !($2);
+				*++ifptr = !($2);
 			}
 		}
 		saveopt = fopt;
 		fopt = 1;
-		list(yypv[2].ival);
+		list($2);
 		fopt = saveopt;
 	}
 |
@@ -2079,7 +2072,7 @@ token_done:
 
 
 /*
- *  interchange two entries in the item table -- used by qsort
+ *  interchange two entries in the item table -- used by zmac_qsort
  */
 interchange(i, j)
 {
@@ -2109,7 +2102,7 @@ interchange(i, j)
 /*
  *  quick sort -- used by putsymtab to sort the symbol table
  */
-qsort(m, n)
+zmac_qsort(m, n)
 {
 	register  i, j;
 
@@ -2124,8 +2117,8 @@ qsort(m, n)
 			if (i < j) interchange(i, j); else break;
 		}
 		interchange(m, j);
-		qsort(m, j-1);
-		qsort(j+1, n);
+		zmac_qsort(m, j-1);
+		zmac_qsort(j+1, n);
 	}
 }
 
@@ -2493,7 +2486,7 @@ putsymtab()
 	tp->i_string = "{";
 
 	/*  sort the table */
-	qsort(0, nitems-1);
+	zmac_qsort(0, nitems-1);
 
 	title = "**  Symbol Table  **";
 
