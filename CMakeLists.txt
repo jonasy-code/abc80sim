@@ -25,6 +25,7 @@ qt_add_executable(abc80
     abc80machine.cpp
     abc80screen.cpp
     abc80audio.cpp
+    abc80files.cpp
 )
 
 # ROM images are compiled into the executable so it is self-contained.

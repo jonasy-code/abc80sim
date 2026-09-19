@@ -36,9 +36,32 @@ CMake. It runs on macOS, Linux and Windows.
        cmake --build build
 
 3. Run ./build/abc80. The PROM contents and device drivers are compiled
-   into the executable, so nothing else needs to be installed. Files
-   accessed through the UNX: device are read from and written to the
-   current working directory.
+   into the executable, so nothing else needs to be installed.
+
+
+The UNX: and LIB: devices
+-------------------------
+
+UNX: is the default device and gives BASIC access to files on the
+host: LOAD, SAVE, RUN, LIST filename, OPEN, PREPARE, INPUT# and PRINT#
+all work. Files live in the current directory unless another one is
+given with --dir. LIB: is a read-only device that lists that
+directory; read it with INPUT LINE #n, one file per line.
+
+File names: the ABC80 uses names of up to 8+3 upper case characters
+in Swedish 7-bit ASCII, where ] [ \ are printed as Å Ä Ö. On the host
+the same file has a lower case name with real Swedish letters, so
+LOAD SM\RG]S.BAS opens smörgås.bas. Lookup is case insensitive, and
+LOAD defaults to the extension .BAC but falls back to .BAS if no .BAC
+file exists.
+
+File contents: ABC80 files consist of 253 byte blocks. Text files
+(BASIC listings, data written with PRINT#) are converted on the fly,
+so ordinary host text files with LF, CR LF or CR line endings can be
+loaded directly, and text written from BASIC appears on the host as
+plain text with LF line endings. Anything that is not text, such as
+a tokenized program saved with SAVE, is stored byte for byte. A file
+written with the extension .BAC is always stored as is.
 
 Source layout:
 
@@ -62,6 +85,7 @@ Source layout:
                           (--speed changes the clock), loads ROM images
    abc80screen.cpp        Qt widget: screen rendering and keyboard
    abc80audio.cpp         Qt audio output feeding from sound.c
+   abc80files.cpp         Host file access for UNX: and LIB: (QFile/QDir)
    main.cpp               Command line handling and start-up
 
 

@@ -13,6 +13,7 @@
 #include "patchlevel.h"
 
 extern "C" {
+#include "abc80files.h"
 #include "trace.h"
 }
 
@@ -39,9 +40,12 @@ int main(int argc, char **argv)
     QCommandLineOption trace(QStringList() << "t" << "trace",
                              "Trace events: cpu, io, disk, all (comma separated).", "events");
     QCommandLineOption traceFile("tracefile", "Write trace output to a file.", "file");
+    QCommandLineOption dir(QStringList() << "D" << "dir",
+                           "Directory for the UNX: and LIB: devices (default: current).", "directory");
     parser.addOption(noBasic);
     parser.addOption(noDevice);
     parser.addOption(speed);
+    parser.addOption(dir);
     parser.addOption(trace);
     parser.addOption(traceFile);
     parser.addPositionalArgument("hexfile", "Intel-hex files to load.", "[hexfile...]");
@@ -56,6 +60,11 @@ int main(int argc, char **argv)
                      &machine, &Abc80Machine::keyPressed);
     QObject::connect(&screen, &Abc80Screen::keyReleased,
                      &machine, &Abc80Machine::keyReleased);
+
+    if (parser.isSet(dir)) {
+        if (abcfiles_set_directory(parser.value(dir).toUtf8().constData()) != 0)
+            return fail(QStringLiteral("no such directory: %1").arg(parser.value(dir))), 1;
+    }
 
     if (parser.isSet(trace)) {
         int flags = 0;
