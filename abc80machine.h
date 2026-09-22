@@ -33,6 +33,8 @@ public:
   /* Load an Intel-hex file into memory. */
   bool loadHex(const QString &path, QString *error);
 
+  /* Restart the machine: reload the ROM images loaded so far, then reset
+     the CPU, interrupts, I/O and sound. RAM is otherwise left alone. */
   void reset();
   void start();
   void stop();
@@ -49,11 +51,16 @@ private slots:
   void typeNext();
 
 private:
+  bool applyBinary(const QString &path, QString *error);
+  bool applyHex(const QString &path, QString *error);
+
   QTimer m_timer;
   double m_mhz;
   bool m_halted;
   QByteArray m_typing;
   bool m_typingKeyDown;
+  QStringList
+      m_images; /* ROM images to reload on reset ("B:" or "H:" + path) */
 };
 
 #endif /* ABC80MACHINE_H */

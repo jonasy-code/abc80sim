@@ -25,6 +25,7 @@ extern unsigned int irq_mask; /* 0 = inside handler (irq->handled == true) */
 static inline bool poll_irq(void) { return unlikely(irq_pending & irq_mask); }
 
 void z80_register_irq(struct z80_irq *irq);
+void z80_irq_reset(void);
 int z80_intack(void);
 void z80_eoi(void);
 static inline void z80_interrupt(struct z80_irq *irq) {

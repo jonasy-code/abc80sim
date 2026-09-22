@@ -246,8 +246,14 @@ int Abc80Screen::translateKey(const QKeyEvent *event) const {
     break;
   }
 
-  /* Control-letter combinations (Ctrl or, on macOS, Cmd). */
-  if (event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)) {
+  /* Control-letter combinations. On macOS Qt reports the physical Ctrl
+     key as Meta; Cmd is left to the application's own shortcuts. */
+#ifdef Q_OS_MACOS
+  const Qt::KeyboardModifier ctrl = Qt::MetaModifier;
+#else
+  const Qt::KeyboardModifier ctrl = Qt::ControlModifier;
+#endif
+  if (event->modifiers() & ctrl) {
     int k = event->key();
     if (k >= Qt::Key_A && k <= Qt::Key_Z)
       return k - Qt::Key_A + 1;

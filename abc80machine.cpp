@@ -2,6 +2,8 @@
 
 #include <QFile>
 
+#include <cstdio>
+
 extern "C" {
 #include "abcio.h"
 #include "screen.h"
@@ -29,6 +31,13 @@ Abc80Machine::Abc80Machine(QObject *parent)
 }
 
 bool Abc80Machine::loadBinary(const QString &path, QString *error) {
+  if (!applyBinary(path, error))
+    return false;
+  m_images += QStringLiteral("B:") + path;
+  return true;
+}
+
+bool Abc80Machine::applyBinary(const QString &path, QString *error) {
   QFile f(path);
   if (!f.open(QIODevice::ReadOnly)) {
     if (error)
@@ -65,6 +74,13 @@ static int hexByte(const QByteArray &line, int pos) {
  * records are handled; the checksum is not verified.
  */
 bool Abc80Machine::loadHex(const QString &path, QString *error) {
+  if (!applyHex(path, error))
+    return false;
+  m_images += QStringLiteral("H:") + path;
+  return true;
+}
+
+bool Abc80Machine::applyHex(const QString &path, QString *error) {
   QFile f(path);
   if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
     if (error)
@@ -124,6 +140,17 @@ void Abc80Machine::setClockMHz(double mhz) {
 }
 
 void Abc80Machine::reset() {
+  QString error;
+  for (const QString &image : m_images) {
+    QString path = image.mid(2);
+    bool ok = image.startsWith(QLatin1Char('B')) ? applyBinary(path, &error)
+                                                 : applyHex(path, &error);
+    if (!ok)
+      fprintf(stderr, "ABC80: reset: %s\n", qPrintable(error));
+  }
+  m_typing.clear();
+  m_typingKeyDown = false;
+  io_reset();
   z80_reset();
   m_halted = false;
   s_frameEnd = TSTATE;

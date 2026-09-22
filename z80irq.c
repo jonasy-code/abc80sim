@@ -6,6 +6,16 @@ volatile unsigned int irq_pending; /* Quick way to poll */
 unsigned int irq_mask = ~0U;
 static struct z80_irq *irqs[MAX_IRQ];
 
+/* Forget all pending and in-service interrupts (machine reset) */
+void z80_irq_reset(void) {
+  int i;
+  irq_pending = 0;
+  irq_mask = ~0U;
+  for (i = 0; i < MAX_IRQ; i++)
+    if (irqs[i])
+      irqs[i]->handled = false;
+}
+
 void z80_register_irq(struct z80_irq *irq) {
   unsigned int prio = irq->prio;
 

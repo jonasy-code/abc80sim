@@ -17,6 +17,7 @@ extern "C" {
 enum abc80_irq { IRQ80_PIOA, IRQ80_PIOB };
 
 extern void io_init(void);
+extern void io_reset(void);
 
 /* Keyboard: called by the UI when a key goes down (ABC80 code 0-127)
    and when it is released. */

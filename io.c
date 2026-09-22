@@ -166,3 +166,20 @@ static int z80_in_value(int port) {
 }
 
 void io_init(void) { z80_register_irq(&keyb_irq); }
+
+/*
+ * Machine reset: forget keyboard state, bus selection, interrupt
+ * vectors and open files, and silence the sound generator.
+ */
+void io_reset(void) {
+  int i;
+
+  keyb_data = 0;
+  keyb_irq.vector = -1;
+  abcbus_select = -1;
+  for (i = 0; i < ABC_MAX_FILES; i++)
+    unxfile_close(i);
+  libdir_close();
+  z80_irq_reset();
+  sound_out(0);
+}

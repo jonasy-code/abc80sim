@@ -64,6 +64,10 @@ public:
   int drawerHeight() const;
   void setDrawerHeight(int height);
 
+signals:
+  /* The user asked for a machine reset (Machine menu, Ctrl/Cmd+R). */
+  void resetRequested();
+
 public slots:
   void toggleCard();
 

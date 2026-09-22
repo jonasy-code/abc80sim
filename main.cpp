@@ -68,6 +68,8 @@ int main(int argc, char **argv) {
                    &Abc80Machine::keyPressed);
   QObject::connect(&screen, &Abc80Screen::keyReleased, &machine,
                    &Abc80Machine::keyReleased);
+  QObject::connect(&window, &Abc80Window::resetRequested, &machine,
+                   &Abc80Machine::reset);
 
   if (parser.isSet(dir)) {
     if (abcfiles_set_directory(parser.value(dir).toUtf8().constData()) != 0)

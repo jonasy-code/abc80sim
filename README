@@ -69,6 +69,25 @@ Control characters (codes 0-31, used to switch graphics mode) are
 non-printing and stay blank even with bit 7 set.
 
 
+Keyboard and the Machine menu
+-----------------------------
+
+The keyboard is mapped to the ABC80's: the physical Ctrl key gives the
+control codes (Ctrl-C stops a BASIC program), Return is RETURN, the
+arrow keys are the ABC80's arrow keys, and å ä ö type the codes the
+ABC80 shows as those letters. On macOS the Cmd key is not passed to
+the emulated machine; it is used for the application's own shortcuts.
+
+The Machine menu has Reset (Ctrl+R, Cmd+R on macOS), which reloads the
+ROM and device driver images and restarts the CPU. RAM is otherwise
+kept, so it corresponds to the reset button on the back of the real
+machine, next to the ABC-bus and V24 connectors, rather than to a
+power cycle. Use it when a machine code program has disabled
+interrupts and no longer reacts to Ctrl-C; the real machine would not
+react either.
+The menu also toggles the error code card (Ctrl+E) and quits.
+
+
 The error code card
 -------------------
 

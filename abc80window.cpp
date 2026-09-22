@@ -1,7 +1,10 @@
 #include "abc80window.h"
 #include "abc80screen.h"
 
+#include <QApplication>
 #include <QGuiApplication>
+#include <QMenu>
+#include <QMenuBar>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPropertyAnimation>
@@ -141,6 +144,22 @@ Abc80Window::Abc80Window(QWidget *parent)
   QVBoxLayout *layout = new QVBoxLayout(this);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(0);
+
+  QMenuBar *menuBar = new QMenuBar(this);
+  QMenu *machine = menuBar->addMenu(tr("&Machine"));
+  QAction *reset =
+      machine->addAction(tr("&Reset"), this, &Abc80Window::resetRequested);
+  reset->setShortcut(QKeySequence(QStringLiteral("Ctrl+R")));
+  reset->setStatusTip(tr("Restart the ABC80 (like switching it off and on)"));
+  QAction *cardAction = machine->addAction(tr("&Error code card"), this,
+                                           &Abc80Window::toggleCard);
+  cardAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
+  machine->addSeparator();
+  QAction *quit = machine->addAction(tr("&Quit"), qApp, &QApplication::quit);
+  quit->setShortcut(QKeySequence::Quit);
+  quit->setMenuRole(QAction::QuitRole);
+  layout->setMenuBar(menuBar);
+
   layout->addWidget(m_screen, 1);
   layout->addWidget(m_tab, 0);
   layout->addWidget(m_drawer, 0);
