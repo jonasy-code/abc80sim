@@ -9,46 +9,51 @@
 #include <QString>
 #include <QTimer>
 
-class Abc80Machine : public QObject
-{
-    Q_OBJECT
+class Abc80Machine : public QObject {
+  Q_OBJECT
 
 public:
-    /*
-     * The ABC80 raised a non maskable interrupt every 20 ms (50 Hz)
-     * from the video circuitry. Each frame the Z80 core runs until
-     * it has consumed the number of T-states a 3 MHz clock produces
-     * in 20 ms.
-     */
-    static const int FrameMilliseconds = 20;
-    static constexpr double DefaultClockMHz = 3.0;
+  /*
+   * The ABC80 raised a non maskable interrupt every 20 ms (50 Hz)
+   * from the video circuitry. Each frame the Z80 core runs until
+   * it has consumed the number of T-states a 3 MHz clock produces
+   * in 20 ms.
+   */
+  static const int FrameMilliseconds = 20;
+  static constexpr double DefaultClockMHz = 3.0;
 
-    explicit Abc80Machine(QObject *parent = nullptr);
+  explicit Abc80Machine(QObject *parent = nullptr);
 
-    /* Emulated CPU clock. */
-    void   setClockMHz(double mhz);
-    double clockMHz() const { return m_mhz; }
+  /* Emulated CPU clock. */
+  void setClockMHz(double mhz);
+  double clockMHz() const { return m_mhz; }
 
-    /* Load a raw 16K ROM image (the BASIC interpreter) at address 0. */
-    bool loadBinary(const QString &path, QString *error);
-    /* Load an Intel-hex file into memory. */
-    bool loadHex(const QString &path, QString *error);
+  /* Load a raw 16K ROM image (the BASIC interpreter) at address 0. */
+  bool loadBinary(const QString &path, QString *error);
+  /* Load an Intel-hex file into memory. */
+  bool loadHex(const QString &path, QString *error);
 
-    void reset();
-    void start();
-    void stop();
+  void reset();
+  void start();
+  void stop();
+
+  /* Feed keystrokes to the emulated keyboard as if typed; "\n" is Return. */
+  void typeText(const QString &text);
 
 public slots:
-    void keyPressed(int code);
-    void keyReleased();
+  void keyPressed(int code);
+  void keyReleased();
 
 private slots:
-    void frame();
+  void frame();
+  void typeNext();
 
 private:
-    QTimer m_timer;
-    double m_mhz;
-    bool   m_halted;
+  QTimer m_timer;
+  double m_mhz;
+  bool m_halted;
+  QByteArray m_typing;
+  bool m_typingKeyDown;
 };
 
 #endif /* ABC80MACHINE_H */

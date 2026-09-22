@@ -19,10 +19,10 @@ extern "C" {
 #endif
 
 #define ABC_BLOCK_SIZE 253
-#define ABC_MAX_FILES  8    /* File numbers 1-7 are used, 0 is spare */
+#define ABC_MAX_FILES 8 /* File numbers 1-7 are used, 0 is spare */
 
 /* Directory the devices operate in. Default is the current directory. */
-extern int  abcfiles_set_directory(const char *path);
+extern int abcfiles_set_directory(const char *path);
 extern const char *abcfiles_directory(void);
 
 /*
@@ -30,8 +30,8 @@ extern const char *abcfiles_directory(void);
  * (8 name characters + 3 extension characters, space padded, as the
  * ROM stores it). Open/prepare return 0 on success, 1 on failure.
  */
-extern int  unxfile_open(int fileno, const uint8_t abcname[11]);
-extern int  unxfile_prepare(int fileno, const uint8_t abcname[11]);
+extern int unxfile_open(int fileno, const uint8_t abcname[11]);
+extern int unxfile_prepare(int fileno, const uint8_t abcname[11]);
 extern void unxfile_close(int fileno);
 extern void unxfile_read_block(int fileno, uint8_t *block);
 extern void unxfile_write_block(int fileno, const uint8_t *block);
@@ -41,9 +41,9 @@ extern void unxfile_write_block(int fileno, const uint8_t *block);
  * getchar returns the listing as text lines ending in CR (13), and
  * ETX (3) at the end.
  */
-extern int  libdir_open(void);
+extern int libdir_open(void);
 extern void libdir_close(void);
-extern int  libdir_getchar(void);
+extern int libdir_getchar(void);
 
 #ifdef __cplusplus
 }

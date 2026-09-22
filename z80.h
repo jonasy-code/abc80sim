@@ -23,59 +23,55 @@
 extern "C" {
 #endif
 
-struct twobyte
-{
+struct twobyte {
 #if WORDS_LITTLEENDIAN
-    uint8_t low, high;
+  uint8_t low, high;
 #else
-    uint8_t high, low;
+  uint8_t high, low;
 #endif
 };
 
 /* for implementing registers which can be seen as bytes or words: */
-typedef union
-{
-    struct twobyte byte;
-    uint16_t word;
+typedef union {
+  struct twobyte byte;
+  uint16_t word;
 } wordregister;
 
-typedef void (*eoifunc)(uint8_t, void*);
-struct eoi
-{
-    eoifunc func;
-    void* arg;
-    int trigger; /* Vector to call EOI for, otherwise -1 */
+typedef void (*eoifunc)(uint8_t, void *);
+struct eoi {
+  eoifunc func;
+  void *arg;
+  int trigger; /* Vector to call EOI for, otherwise -1 */
 };
 
 struct z80_irq;
 
-struct z80_state_struct
-{
-    wordregister af;
-    wordregister bc;
-    wordregister de;
-    wordregister hl;
-    wordregister ix;
-    wordregister iy;
-    wordregister sp;
-    wordregister pc;
+struct z80_state_struct {
+  wordregister af;
+  wordregister bc;
+  wordregister de;
+  wordregister hl;
+  wordregister ix;
+  wordregister iy;
+  wordregister sp;
+  wordregister pc;
 
-    wordregister af_prime;
-    wordregister bc_prime;
-    wordregister de_prime;
-    wordregister hl_prime;
+  wordregister af_prime;
+  wordregister bc_prime;
+  wordregister de_prime;
+  wordregister hl_prime;
 
-    uint8_t i;  /* interrupt-page address register */
-    uint8_t rc; /* counting part of register R (bits 6-0) */
-    uint8_t rf; /* fixed part of register R (bit 7) */
+  uint8_t i;  /* interrupt-page address register */
+  uint8_t rc; /* counting part of register R (bits 6-0) */
+  uint8_t rf; /* fixed part of register R (bit 7) */
 
-    uint8_t interrupt_mode;
-    bool iff1, iff2, ei_shadow, signal_eoi;
+  uint8_t interrupt_mode;
+  bool iff1, iff2, ei_shadow, signal_eoi;
 
-    bool nmi_in_progress;      /* to prevent multiple simultaneous NMIs */
-    volatile bool nminterrupt; /* used to signal a non maskable interrupt */
+  bool nmi_in_progress;      /* to prevent multiple simultaneous NMIs */
+  volatile bool nminterrupt; /* used to signal a non maskable interrupt */
 
-    uint64_t tc; /* T-state (clock cycle) counter */
+  uint64_t tc; /* T-state (clock cycle) counter */
 };
 
 #define Z80_ADDRESS_LIMIT (1 << 16)
@@ -142,8 +138,8 @@ struct z80_state_struct
 #define ZERO_MASK (0x40)
 #define SIGN_MASK (0x80)
 #define ALL_FLAGS_MASK                                                         \
-    (CARRY_MASK | SUBTRACT_MASK | OVERFLOW_MASK | HALF_CARRY_MASK |            \
-     ZERO_MASK | SIGN_MASK)
+  (CARRY_MASK | SUBTRACT_MASK | OVERFLOW_MASK | HALF_CARRY_MASK | ZERO_MASK |  \
+   SIGN_MASK)
 
 #define SET_SIGN() (REG_F |= SIGN_MASK)
 #define CLEAR_SIGN() (REG_F &= (~SIGN_MASK))
@@ -171,10 +167,7 @@ struct z80_state_struct
 
 extern struct z80_state_struct z80_state;
 /* Signal an NMI */
-static inline void z80_nmi(void)
-{
-    z80_state.nminterrupt = true;
-}
+static inline void z80_nmi(void) { z80_state.nminterrupt = true; }
 
 extern void z80_reset(void);
 extern int z80_run(bool, bool);
@@ -182,8 +175,8 @@ extern uint8_t mem_read(uint16_t);
 extern uint8_t mem_fetch(uint16_t);
 extern uint8_t mem_fetch_m1(uint16_t);
 extern void mem_write(uint16_t, uint8_t);
-extern uint8_t* mem_rom_address(void);
-extern uint8_t* mem_get_addr(uint16_t);
+extern uint8_t *mem_rom_address(void);
+extern uint8_t *mem_get_addr(uint16_t);
 extern uint16_t mem_read_word(uint16_t);
 extern uint16_t mem_fetch_word(uint16_t);
 extern void mem_write_word(uint16_t, uint16_t);
@@ -191,7 +184,7 @@ extern void tracemem(void);
 extern void z80_out(int, uint8_t);
 extern int z80_in(int);
 extern int disassemble(int);
-extern int DAsm(uint16_t pc, char* T, int* target);
+extern int DAsm(uint16_t pc, char *T, int *target);
 extern bool z80_poll_external(void);
 
 extern void mem_init(void);

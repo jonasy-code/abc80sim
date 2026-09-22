@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char* const Mnemonics[256] = {
+static const char *const Mnemonics[256] = {
     "NOP",       "LD BC,#h",   "LD (BC),A",  "INC BC",     "INC B",
     "DEC B",     "LD B,*h",    "RLCA",       "EX AF,AF'",  "ADD HL,BC",
     "LD A,(BC)", "DEC BC",     "INC C",      "DEC C",      "LD C,*h",
@@ -59,7 +59,7 @@ static const char* const Mnemonics[256] = {
     "JP M,$h",   "EI",         "CALL M,$h",  "DEFB FDh",   "CP *h",
     "RST 38h"};
 
-static const char* const MnemonicsCB[256] = {
+static const char *const MnemonicsCB[256] = {
     "RLC B",      "RLC C",   "RLC D",      "RLC E",   "RLC H",      "RLC L",
     "RLC (HL)",   "RLC A",   "RRC B",      "RRC C",   "RRC D",      "RRC E",
     "RRC H",      "RRC L",   "RRC (HL)",   "RRC A",   "RL B",       "RL C",
@@ -104,7 +104,7 @@ static const char* const MnemonicsCB[256] = {
     "SET 6,(HL)", "SET 6,A", "SET 7,B",    "SET 7,C", "SET 7,D",    "SET 7,E",
     "SET 7,H",    "SET 7,L", "SET 7,(HL)", "SET 7,A"};
 
-static const char* const MnemonicsED[256] = {
+static const char *const MnemonicsED[256] = {
     "??ED00",     "??ED01",     "??ED02",     "??ED03",     "??ED04",
     "??ED05",     "??ED06",     "??ED07",     "??ED08",     "??ED09",
     "??ED0A",     "??ED0B",     "??ED0C",     "??ED0D",     "??ED0E",
@@ -158,7 +158,7 @@ static const char* const MnemonicsED[256] = {
     "??EDFA",     "??EDFB",     "??EDFC",     "??EDFD",     "??EDFE",
     "??EDFF"};
 
-static const char* const MnemonicsXX[256] = {
+static const char *const MnemonicsXX[256] = {
     "NOP",         "LD BC,#h",    "LD (BC),A",   "INC BC",      "INC B",
     "DEC B",       "LD B,*h",     "RLCA",        "EX AF,AF'",   "ADD I%,BC",
     "LD A,(BC)",   "DEC BC",      "INC C",       "DEC C",       "LD C,*h",
@@ -217,148 +217,149 @@ static const char* const MnemonicsXX[256] = {
 #define XXCBip(i) #i " (I%+h)",
 #define XXCBir(i, r) #i " (I%+h) and LD " #r ",(I%+h)",
 #define XXCBi(i)                                                               \
-    XXCBir(i, B) XXCBir(i, C) XXCBir(i, D) XXCBir(i, E) XXCBir(i, H)           \
-        XXCBir(i, L) XXCBip(i) XXCBir(i, A)
+  XXCBir(i, B) XXCBir(i, C) XXCBir(i, D) XXCBir(i, E) XXCBir(i, H)             \
+      XXCBir(i, L) XXCBip(i) XXCBir(i, A)
 
 #define XXCBbp(i, b) #i " " #b ",(I%+h)",
 #define XXCBbr(i, b, r) #i " " #b ",(I%+h) and LD " #r ",(I%+h)",
 /* RES or SET */
 #define XXCBrs1(i, b)                                                          \
-    XXCBbr(i, b, B) XXCBbr(i, b, C) XXCBbr(i, b, D) XXCBbr(i, b, E)            \
-        XXCBbr(i, b, H) XXCBbr(i, b, L) XXCBbp(i, b) XXCBbr(i, b, A)
+  XXCBbr(i, b, B) XXCBbr(i, b, C) XXCBbr(i, b, D) XXCBbr(i, b, E)              \
+      XXCBbr(i, b, H) XXCBbr(i, b, L) XXCBbp(i, b) XXCBbr(i, b, A)
 #define XXCBrs(i)                                                              \
-    XXCBrs1(i, 0) XXCBrs1(i, 1) XXCBrs1(i, 2) XXCBrs1(i, 3) XXCBrs1(i, 4)      \
-        XXCBrs1(i, 5) XXCBrs1(i, 6) XXCBrs1(i, 7)
+  XXCBrs1(i, 0) XXCBrs1(i, 1) XXCBrs1(i, 2) XXCBrs1(i, 3) XXCBrs1(i, 4)        \
+      XXCBrs1(i, 5) XXCBrs1(i, 6) XXCBrs1(i, 7)
 /* BIT (always "plain" */
 #define XXCBb1(i, b)                                                           \
-    XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b)           \
-        XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b)
+  XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b)             \
+      XXCBbp(i, b) XXCBbp(i, b) XXCBbp(i, b)
 #define XXCBb(i)                                                               \
-    XXCBb1(i, 0) XXCBb1(i, 1) XXCBb1(i, 2) XXCBb1(i, 3) XXCBb1(i, 4)           \
-        XXCBb1(i, 5) XXCBb1(i, 6) XXCBb1(i, 7)
+  XXCBb1(i, 0) XXCBb1(i, 1) XXCBb1(i, 2) XXCBb1(i, 3) XXCBb1(i, 4)             \
+      XXCBb1(i, 5) XXCBb1(i, 6) XXCBb1(i, 7)
 
-static const char* const MnemonicsXXCB[256] = {
+static const char *const MnemonicsXXCB[256] = {
     XXCBi(RLC) XXCBi(RRC) XXCBi(RL) XXCBi(RR) XXCBi(SLA) XXCBi(SRA) XXCBi(SLL)
         XXCBi(SRL) XXCBb(BIT) XXCBrs(RES) XXCBrs(SET)};
 
 /* XXED is never valid */
 
-static const char* const* const mtable[8] = {
+static const char *const *const mtable[8] = {
     Mnemonics,   MnemonicsCB,   MnemonicsED, NULL,
     MnemonicsXX, MnemonicsXXCB, NULL,        NULL};
 
-int disassemble(int pc)
-{
-    char buffer[80];
-    int n;
+int disassemble(int pc) {
+  char buffer[80];
+  int n;
 
-    n = DAsm(pc, buffer, NULL);
-    fputs(buffer, tracef);
+  n = DAsm(pc, buffer, NULL);
+  fputs(buffer, tracef);
 
-    return n;
+  return n;
 }
 
-int DAsm(uint16_t pc, char* T, int* target)
-{
-    const char *S, *P;
-    char Sbuf[8];
-    char PP, *R;
-    int I, D;
-    int table;
-    char XReg;
-    uint16_t pc0 = pc;
+int DAsm(uint16_t pc, char *T, int *target) {
+  const char *S, *P;
+  char Sbuf[8];
+  char PP, *R;
+  int I, D;
+  int table;
+  char XReg;
+  uint16_t pc0 = pc;
 
-    if (target)
-        *target = -1;
+  if (target)
+    *target = -1;
 
-    XReg = '?';
+  XReg = '?';
 
-    I = mem_fetch(pc++);
+  I = mem_fetch(pc++);
 
-    D = table = 0;
+  D = table = 0;
 
-    S = NULL;
+  S = NULL;
 
-    while (!S) {
-        switch (I) {
-        case 0xCB:
-            if (table & 4)
-                D = mem_fetch(pc++); /* Displacement before extended opcode! */
-            I = mem_fetch(pc++);
-            table = (table & ~3) | 1;
-            break;
-        case 0xED:
-            I = mem_fetch(pc++);
-            table = (table & ~3) | 2;
-            break;
-        case 0xDD:
-            I = mem_fetch(pc++);
-            XReg = 'X';
-            table |= 4;
-            break;
-        case 0xFD:
-            I = mem_fetch(pc++);
-            XReg = 'Y';
-            table |= 4;
-            break;
-        default:
-            if (!mtable[table][I]) {
-                sprintf(Sbuf, "??%s%02X",
-                        (table & 4) == 0 ? "" : XReg == 'X' ? "DD" : "FD", I);
-                S = Sbuf;
-            } else {
-                S = mtable[table][I];
-            }
-            break;
-        }
+  while (!S) {
+    switch (I) {
+    case 0xCB:
+      if (table & 4)
+        D = mem_fetch(pc++); /* Displacement before extended opcode! */
+      I = mem_fetch(pc++);
+      table = (table & ~3) | 1;
+      break;
+    case 0xED:
+      I = mem_fetch(pc++);
+      table = (table & ~3) | 2;
+      break;
+    case 0xDD:
+      I = mem_fetch(pc++);
+      XReg = 'X';
+      table |= 4;
+      break;
+    case 0xFD:
+      I = mem_fetch(pc++);
+      XReg = 'Y';
+      table |= 4;
+      break;
+    default:
+      if (!mtable[table][I]) {
+        sprintf(Sbuf, "??%s%02X",
+                (table & 4) == 0 ? ""
+                : XReg == 'X'    ? "DD"
+                                 : "FD",
+                I);
+        S = Sbuf;
+      } else {
+        S = mtable[table][I];
+      }
+      break;
     }
+  }
 
-    P = S;
-    R = T;
-    while ((PP = *P++)) {
-        switch (PP) {
-        case '%':
-            *R++ = XReg;
-            break;
-        case '*':
-            I = mem_fetch(pc++);
-            R += sprintf(R, "%02X", I);
-            break;
-        case '#':
-        case '$':
-            I = mem_fetch_word(pc);
-            pc += 2;
-            R += sprintf(R, "%04X", I);
-            if (PP == '$' && target)
-                *target = I;
-            break;
-        case '@':
-            I = mem_fetch(pc++);
-            if (I >= 0x80)
-                I -= 256;
-            I = (I + pc) & 0xFFFF;
-            R += sprintf(R, "%04X", I);
-            if (target)
-                *target = I;
-            break;
-        case '+':
-            if (table == 5)
-                I = D;
-            else
-                I = mem_fetch(pc++);
-            if (I >= 0x80) {
-                PP = '-';
-                I = -(I - 256);
-            }
-            R += sprintf(R, "%c%02X", PP, I);
-            break;
-        default:
-            *R++ = PP;
-            break;
-        }
+  P = S;
+  R = T;
+  while ((PP = *P++)) {
+    switch (PP) {
+    case '%':
+      *R++ = XReg;
+      break;
+    case '*':
+      I = mem_fetch(pc++);
+      R += sprintf(R, "%02X", I);
+      break;
+    case '#':
+    case '$':
+      I = mem_fetch_word(pc);
+      pc += 2;
+      R += sprintf(R, "%04X", I);
+      if (PP == '$' && target)
+        *target = I;
+      break;
+    case '@':
+      I = mem_fetch(pc++);
+      if (I >= 0x80)
+        I -= 256;
+      I = (I + pc) & 0xFFFF;
+      R += sprintf(R, "%04X", I);
+      if (target)
+        *target = I;
+      break;
+    case '+':
+      if (table == 5)
+        I = D;
+      else
+        I = mem_fetch(pc++);
+      if (I >= 0x80) {
+        PP = '-';
+        I = -(I - 256);
+      }
+      R += sprintf(R, "%c%02X", PP, I);
+      break;
+    default:
+      *R++ = PP;
+      break;
     }
-    *R = '\0';
+  }
+  *R = '\0';
 
-    /* Return the number of consumed bytes */
-    return (uint16_t)(pc - pc0);
+  /* Return the number of consumed bytes */
+  return (uint16_t)(pc - pc0);
 }

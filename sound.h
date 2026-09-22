@@ -23,7 +23,7 @@ extern void sound_write(uint8_t value);
 extern void sound_render(int16_t *out, int nsamples);
 
 /* Non-zero if the generator is producing anything but silence. */
-extern int  sound_active(void);
+extern int sound_active(void);
 
 #ifdef __cplusplus
 }

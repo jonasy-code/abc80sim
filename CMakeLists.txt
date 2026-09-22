@@ -26,12 +26,21 @@ qt_add_executable(abc80
     abc80screen.cpp
     abc80audio.cpp
     abc80files.cpp
+    abc80window.cpp
 )
 
 # ROM images are compiled into the executable so it is self-contained.
 qt_add_resources(abc80 "roms"
     PREFIX "/rom"
     FILES abcprom ufddos.hex abcdev.hex
+)
+
+# The error code card that sat under the real keyboard: a straightened
+# photo (errlist.png, made from errlist.jpeg). errlist.xbm is the older,
+# lower resolution scan of the Swedish edition.
+qt_add_resources(abc80 "card"
+    PREFIX "/card"
+    FILES errlist.png
 )
 
 target_link_libraries(abc80 PRIVATE Qt6::Widgets Qt6::Multimedia)

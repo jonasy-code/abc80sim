@@ -4,27 +4,37 @@ and Alec Wolman <wolman@crl.dec.com> who wrote it to use in an emulator for
 TRS-80. I have corrected a few bugs in the emulator and also modified it
 slightly to fit in the ABC80 model.
 
+The emulator was originally written for X-Windows. H. Peter Anvin
+<hpa@zytor.com> later took the code a and built a way better and more
+complete emulator under SDL. I have taken some of that code and re-used it here.
+
 The emulated CPU runs in 20 ms time slices driven by the host event
-loop, so the emulator no longer uses a full CPU core.
+loop, this corresponds reasonably well to the real time clock
+interrupts on the original machine. By default it should run at pretty
+much the same speed as the original machine, but you can "overclock"
+it with the --speed option.
 
 The program emulates most of the functionality in the ABC80 including
 the real time clock and the SN76477 sound chip. Most of the PIO
 functions (like the casette-tape inteface) are not emulated though. There is
 however a new device called UNX: which get installed as the default
-device. This allows reading and writing of files to the UNIX
-filesystem. The list of error code explanations is now emulated :-)
+device. This allows reading and writing of files to the host
+filesystem. I kept the UNX: name even if this should now work on Windows
+as well (untested).
+
+The plastic card of error code explanations is now emulated :-)
 
 
 Have fun!
 
---Jonas Yngvesson (jonas-y@isy.liu.se)
+--Jonas Yngvesson (jonas.yngvesson@gmail.com)
 
 
 Building and installation
 -------------------------
 
-The emulator is written in C with a Qt 6 front end and is built with
-CMake. It runs on macOS, Linux and Windows.
+The emulator is written in C with a Qt 6 wrapper front end in C++ and is
+built with CMake. It should run on macOS, Linux and Windows.
 
 1. Install Qt 6 and CMake. On macOS with Homebrew:
 
@@ -37,6 +47,17 @@ CMake. It runs on macOS, Linux and Windows.
 
 3. Run ./build/abc80. The PROM contents and device drivers are compiled
    into the executable, so nothing else needs to be installed.
+
+
+The error code card
+-------------------
+
+The real ABC80 only reported numeric error codes; the explanations
+were printed on a plastic card under the keyboard that you pulled out
+towards you. Click the FELKODER tab below the screen to slide out a
+scan of that card (errlist.png; errlist.xbm has an old scan of the
+Swedish version; errlist.txt has the same list as text). Click again
+to push it back.
 
 
 The UNX: and LIB: devices
@@ -59,15 +80,26 @@ File contents: ABC80 files consist of 253 byte blocks. Text files
 (BASIC listings, data written with PRINT#) are converted on the fly,
 so ordinary host text files with LF, CR LF or CR line endings can be
 loaded directly, and text written from BASIC appears on the host as
-plain text with LF line endings. Anything that is not text, such as
-a tokenized program saved with SAVE, is stored byte for byte. A file
-written with the extension .BAC is always stored as is.
+plain text with LF line endings. Swedish letters are translated: the
+ABC80 codes shown as } { | ] [ \ (and @ ^ ` ~ for É Ü é ü) become
+real å ä ö Å Ä Ö in UTF-8 on the host and back again when loading;
+Latin-1 files and files with a UTF-8 byte order mark are accepted too.
+Anything that is not text, such as a tokenized program saved with
+SAVE, is stored byte for byte. A file written with the extension .BAC
+is always stored as is.
+
+Loading a long text listing takes a few seconds of emulated time,
+just as it did on the real machine, since BASIC has to tokenize every
+line.
+
+Useful when something goes wrong: --trace file --tracefile abc80.log
+logs every file the UNX: device opens, reads and writes, and
+--type 'RUN MASKEN\n' types a command for you after start-up.
 
 Source layout:
 
    z80.c, z80dis.c        Z80 CPU emulator (T-state counting, undocumented
-                          instructions) and disassembler, from H. Peter
-                          Anvin's abc80sim
+                          instructions) and disassembler.
    z80irq.c               Interrupt controller: Z80 daisy chain priorities,
                           vectors and end-of-interrupt on RETI
    trace.c                Optional tracing of CPU, I/O etc. (--trace)
@@ -84,6 +116,7 @@ Source layout:
                           T-states a 3 MHz clock produces in 20 ms
                           (--speed changes the clock), loads ROM images
    abc80screen.cpp        Qt widget: screen rendering and keyboard
+   abc80window.cpp        Main window: screen plus the error code card
    abc80audio.cpp         Qt audio output feeding from sound.c
    abc80files.cpp         Host file access for UNX: and LIB: (QFile/QDir)
    main.cpp               Command line handling and start-up
@@ -118,6 +151,15 @@ DIAB
 Kjell Enblom <kjell-e@lysator.liu.se>
   Lent me his copy of "Avancerad programmering pÃ¥ ABC80"
 
+H. Peter Anvin
+  Took my original code and added heaps of stuff.
+  Better z80 emulation, port to SDL, more hardware emulation. ABC800
+  support etc. You should check out his repo https://git.zytor.com/abc80/
+
+Fredrik Johansson
+  Wrote the sound emulation for H. Peter Anvins version. I backported it
+  to run in this one. He has his own fork at
+  https://github.com/mumme74/abc80sim
 
 Revision history
 ----------------
@@ -154,4 +196,4 @@ Revision history
        There is a man-page.
        Various minor bugfixes and portability changes.
        A couple of stupid BASIC example files (*.BAC) is shipped in the
-       realese. You might find LIB.BAC entertaining :-)
+       realese. You might find UNXLIB.BAC entertaining :-)
