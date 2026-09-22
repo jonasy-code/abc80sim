@@ -14,6 +14,9 @@ extern "C" {
 /* Called whenever a byte in video memory (offset 0 - 1023) changes. */
 extern void screen_write(int addr, int value);
 
+/* Called at the start of every video frame, when the 50 Hz NMI fires. */
+extern void screen_frame(void);
+
 /* Called when the Z80 writes to the sound generator (port 6). */
 extern void sound_out(int value);
 

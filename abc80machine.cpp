@@ -4,6 +4,7 @@
 
 extern "C" {
 #include "abcio.h"
+#include "screen.h"
 #include "z80.h"
 }
 
@@ -138,6 +139,7 @@ void Abc80Machine::stop() { m_timer.stop(); }
  */
 void Abc80Machine::frame() {
   s_frameEnd += static_cast<uint64_t>(m_mhz * 1e6 * FrameMilliseconds / 1000.0);
+  screen_frame();
   z80_nmi();
   m_halted = z80_run(true, m_halted);
 }

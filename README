@@ -49,6 +49,26 @@ built with CMake. It should run on macOS, Linux and Windows.
    into the executable, so nothing else needs to be installed.
 
 
+The display
+-----------
+
+The screen is emulated the way a CRT shows it. The 50 Hz NMI marks
+the start of a frame; 9240 T-states later the beam reaches the first
+of the 240 visible scanlines, each scanline takes 192 T-states (64 us
+at 3 MHz) and the beam samples one character cell per 3 T-states.
+Every write to video memory is time stamped, and a cell shows on a
+given scanline whatever was in memory when the beam sampled it there.
+Ordinary programs look exactly as before, but programs that rewrite
+video memory in step with the beam (the demo "Hires Invasion" changes
+eleven cells on every scanline) display as they do on real hardware.
+The constants live at the top of abc80screen.h.
+
+Bit 7 of a video byte makes the character blink by alternating between
+normal and inverse video; the ROM's cursor is a space with bit 7 set.
+Control characters (codes 0-31, used to switch graphics mode) are
+non-printing and stay blank even with bit 7 set.
+
+
 The error code card
 -------------------
 

@@ -10,6 +10,7 @@
 
 extern "C" {
 #include "screen.h"
+#include "z80.h"
 extern uint32_t abc_font[256][20];
 }
 
@@ -20,14 +21,18 @@ static Abc80Screen *s_screen = nullptr;
 
 extern "C" void screen_write(int addr, int value) {
   if (s_screen)
-    s_screen->writeVideo(addr, value);
+    s_screen->writeVideo(addr, value, TSTATE);
 }
 
-extern "C" void sound_beep(void) { QApplication::beep(); }
+extern "C" void screen_frame(void) {
+  if (s_screen)
+    s_screen->startFrame(TSTATE);
+}
 
 Abc80Screen::Abc80Screen(QWidget *parent)
     : QWidget(parent), m_image(PixelWidth, PixelHeight, QImage::Format_RGB32),
-      m_blinkOn(true), m_heldKey(0) {
+      m_blinkOn(true), m_heldKey(0), m_frameStart(0), m_beam(0), m_dirty(false),
+      m_blinkChanged(false) {
   s_screen = this;
 
   setFocusPolicy(Qt::StrongFocus);
@@ -35,6 +40,8 @@ Abc80Screen::Abc80Screen(QWidget *parent)
   setMinimumSize(PixelWidth / 2, PixelHeight / 2);
 
   std::memset(m_video, 0, sizeof m_video);
+  std::memset(m_latched, 0, sizeof m_latched);
+  std::memset(m_shown, 0xff, sizeof m_shown);
   m_image.fill(Qt::black);
 
   /*
@@ -73,82 +80,119 @@ int Abc80Screen::offsetOf(int row, int col) const {
 }
 
 /*
- * Draw one character cell into the backing image.
+ * How many cells the beam has sampled at a given time in the frame.
+ * Cell c of scanline s is sampled FirstLineTStates + s * LineTStates
+ * + c * CellTStates after the frame started.
  */
-void Abc80Screen::renderCell(int col, int row) {
-  /*
-   * Graphics mode is selected by control characters earlier on the
-   * same row: codes 0x10-0x17 switch graphics on, 0x00-0x07 off.
-   */
-  int gmode = 0;
-  for (int gx = 0; gx < col; gx++) {
-    unsigned char cc = m_video[offsetOf(row, gx)];
-    if ((cc & 0x68) == 0)
-      gmode = cc & 0x10;
-  }
-
-  unsigned char cc = m_video[offsetOf(row, col)];
-  const uint32_t *glyph = abc_font[(cc & 0x7f) + (gmode ? 0x80 : 0)];
-
-  bool inverse = (cc & 0x80) && m_blinkOn;
-  const QRgb fg = inverse ? qRgb(0, 0, 0) : qRgb(255, 255, 255);
-  const QRgb bg = inverse ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
-
-  for (int y = 0; y < CellHeight; y++) {
-    QRgb *line =
-        reinterpret_cast<QRgb *>(m_image.scanLine(row * CellHeight + y)) +
-        col * CellWidth;
-    uint32_t bits = glyph[y];
-    for (int x = 0; x < CellWidth; x++) {
-      line[x] = (bits & (1u << (CellWidth - 1))) ? fg : bg;
-      bits <<= 1;
-    }
-  }
-}
-
-void Abc80Screen::renderRowFrom(int col, int row) {
-  for (int c = col; c < Columns; c++)
-    renderCell(c, row);
-}
-
-void Abc80Screen::writeVideo(int addr, int value) {
-  if (addr < 0 || addr >= 1024)
-    return;
-
-  int col = m_col[addr];
-  int row = m_row[addr];
-  if (row < 0)
-    return; /* Unused byte in the video memory */
-
-  unsigned char old = m_video[addr];
-  m_video[addr] = static_cast<unsigned char>(value);
-
-  if ((old & 0x78) == 0 || (value & 0x78) == 0) {
-    /* A graphics control character changed; rest of row is affected. */
-    renderRowFrom(col, row);
-  } else {
-    renderCell(col, row);
-  }
-  update();
+int Abc80Screen::beamPositionAt(quint64 tstate) const {
+  if (tstate <= m_frameStart + FirstLineTStates)
+    return 0;
+  quint64 t = tstate - m_frameStart - FirstLineTStates;
+  int line = int(t / LineTStates);
+  if (line >= Scanlines)
+    return Cells;
+  int rem = int(t % LineTStates);
+  int cells =
+      (rem + CellTStates - 1) / CellTStates; /* sampled strictly before t */
+  if (cells > Columns)
+    cells = Columns;
+  return line * Columns + cells;
 }
 
 /*
- * Flip the state of all characters with the inverse video bit set.
+ * Latch what the beam sees from the current video memory, from the
+ * previous position up to (not including) the given one, and render
+ * every scanline that becomes complete.
+ */
+void Abc80Screen::advanceBeamTo(int position) {
+  if (position > Cells)
+    position = Cells;
+  while (m_beam < position) {
+    int line = m_beam / Columns;
+    int col = m_beam % Columns;
+    m_latched[m_beam] = m_video[offsetOf(line / 10, col)];
+    m_beam++;
+    if (col == Columns - 1)
+      renderLine(line);
+  }
+}
+
+/*
+ * Draw one scanline into the image from the latched cell values.
+ * Graphics mode is selected by control characters earlier on the
+ * same line: codes 0x10-0x17 switch graphics on, 0x00-0x07 off.
+ */
+void Abc80Screen::renderLine(int line) {
+  const unsigned char *cells = &m_latched[line * Columns];
+  unsigned char *shown = &m_shown[line * Columns];
+
+  if (!m_blinkChanged && std::memcmp(cells, shown, Columns) == 0)
+    return; /* Unchanged since last frame */
+  std::memcpy(shown, cells, Columns);
+  m_dirty = true;
+
+  const int glyphRow = (line % 10) * 2; /* Font is 2 image rows per scanline */
+  QRgb *img0 = reinterpret_cast<QRgb *>(m_image.scanLine(line * 2));
+  QRgb *img1 = reinterpret_cast<QRgb *>(m_image.scanLine(line * 2 + 1));
+
+  int gmode = 0;
+  for (int col = 0; col < Columns; col++) {
+    unsigned char cc = cells[col];
+    if ((cc & 0x68) == 0)
+      gmode = cc & 0x10;
+    const uint32_t *glyph = abc_font[(cc & 0x7f) + (gmode ? 0x80 : 0)];
+
+    /*
+     * Bit 7 makes a character blink by alternating between normal
+     * and inverse video (the ROM's cursor is a space with bit 7
+     * set). Control characters are non-printing and stay blank
+     * even with bit 7 set, as on the real machine.
+     */
+    bool control = (cc & 0x7f) < 0x20;
+    bool inverse = !control && (cc & 0x80) && m_blinkOn;
+    const QRgb fg = inverse ? qRgb(0, 0, 0) : qRgb(255, 255, 255);
+    const QRgb bg = inverse ? qRgb(255, 255, 255) : qRgb(0, 0, 0);
+
+    uint32_t bits0 = glyph[glyphRow], bits1 = glyph[glyphRow + 1];
+    QRgb *p0 = img0 + col * CellWidth, *p1 = img1 + col * CellWidth;
+    for (int x = 0; x < CellWidth; x++) {
+      const uint32_t mask = 1u << (CellWidth - 1 - x);
+      p0[x] = (bits0 & mask) ? fg : bg;
+      p1[x] = (bits1 & mask) ? fg : bg;
+    }
+  }
+}
+
+void Abc80Screen::writeVideo(int addr, int value, quint64 tstate) {
+  if (addr < 0 || addr >= 1024)
+    return;
+  if (m_row[addr] >= 0)
+    advanceBeamTo(beamPositionAt(tstate));
+  m_video[addr] = static_cast<unsigned char>(value);
+}
+
+/*
+ * A new frame begins: finish the previous one with whatever is in
+ * video memory now, show it, and start the beam over.
+ */
+void Abc80Screen::startFrame(quint64 tstate) {
+  advanceBeamTo(Cells);
+  if (m_dirty) {
+    update();
+    m_dirty = false;
+  }
+  m_blinkChanged = false;
+  m_frameStart = tstate;
+  m_beam = 0;
+}
+
+/*
+ * Flip the state of the inverse video (blinking) characters; the
+ * change shows from the next frame on.
  */
 void Abc80Screen::toggleBlink() {
   m_blinkOn = !m_blinkOn;
-
-  bool any = false;
-  for (int r = 0; r < Rows; r++) {
-    for (int c = 0; c < Columns; c++) {
-      if (m_video[offsetOf(r, c)] & 0x80) {
-        renderCell(c, r);
-        any = true;
-      }
-    }
-  }
-  if (any)
-    update();
+  m_blinkChanged = true;
 }
 
 /*
