@@ -152,6 +152,9 @@ Source layout:
 
    z80.c, z80dis.c        Z80 CPU emulator (T-state counting, undocumented
                           instructions) and disassembler.
+   tests/z80test.c        Z80 exerciser: checks results and flags of the
+                          shift, rotate and arithmetic instructions
+                          (ctest --test-dir build)
    z80irq.c               Interrupt controller: Z80 daisy chain priorities,
                           vectors and end-of-interrupt on RETI
    trace.c                Optional tracing of CPU, I/O etc. (--trace)

@@ -48,3 +48,16 @@ target_link_libraries(abc80 PRIVATE Qt6::Widgets Qt6::Multimedia)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(abc80 PRIVATE -Wall)
 endif()
+
+# Z80 core exerciser: ctest --test-dir build
+enable_testing()
+add_executable(z80test
+    tests/z80test.c
+    z80.c
+    z80dis.c
+    z80irq.c
+    trace.c
+    abc80_mem.c
+)
+target_include_directories(z80test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME z80core COMMAND z80test)

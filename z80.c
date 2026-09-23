@@ -420,9 +420,7 @@ static void do_negate(void) {
 
   a = REG_A;
   REG_A = -a;
-  do_sub_flags(0, a, REG_A);
-  if (a == 0)
-    REG_F |= CARRY_MASK;
+  do_sub_flags(0, a, REG_A); /* Carry is set unless A was 0 */
 }
 
 static void do_sbc_byte(int value) {
@@ -508,7 +506,9 @@ static void do_test_bit(int value, int bit) {
   set = HALF_CARRY_MASK;
 
   if ((value & (1 << bit)) == 0)
-    set |= ZERO_MASK;
+    set |= ZERO_MASK | OVERFLOW_MASK; /* P/V mirrors Z on real chips */
+  else if (bit == 7)
+    set |= SIGN_MASK;
 
   REG_F = (REG_F & ~clear) | set;
 }
@@ -715,7 +715,7 @@ static int sla_byte(int value) {
           SUBTRACT_MASK | CARRY_MASK;
   set = 0;
 
-  result = value << 1;
+  result = (value << 1) & 0xFF;
 
   if (result & 0x80)
     set |= SIGN_MASK;
@@ -740,7 +740,7 @@ static int sll_byte(int value) {
           SUBTRACT_MASK | CARRY_MASK;
   set = 0;
 
-  result = (value << 1) | 1;
+  result = ((value << 1) & 0xFF) | 1;
 
   if (result & 0x80)
     set |= SIGN_MASK;
@@ -765,7 +765,7 @@ static int sra_byte(int value) {
   set = 0;
 
   if (value & 0x80) {
-    result = (value >> 1) & 0x80;
+    result = (value >> 1) | 0x80; /* Sign bit is kept */
     set |= SIGN_MASK;
   } else {
     result = value >> 1;
@@ -852,108 +852,39 @@ static void do_ld_a_ir(uint8_t val) {
 
 static void do_daa(void) {
   /*
-   * The bizzare decimal-adjust-accumulator instruction....
+   * Decimal adjust after a BCD addition or subtraction, exactly as the
+   * Z80 does it for every combination of A, N, H and C.
    */
+  int a = REG_A;
+  int diff = 0;
+  int carry = CARRY_FLAG ? 1 : 0;
+  int subtract = SUBTRACT_FLAG ? 1 : 0;
+  int half = HALF_CARRY_FLAG ? 1 : 0;
+  int result;
+  uint8_t f;
 
-  int high_nibble, low_nibble, add, carry, subtract_flag;
-
-  high_nibble = REG_A >> 4;
-  low_nibble = REG_A & 0xf;
-  subtract_flag = SUBTRACT_FLAG;
-
-  if (subtract_flag == 0) /* add, adc, inc */
-  {
-    if (CARRY_FLAG == 0) /* no carry */
-    {
-      if (HALF_CARRY_FLAG == 0) /* no half-carry */
-      {
-        if (low_nibble < 10) {
-          if (high_nibble < 10) {
-            add = 0x00;
-            carry = 0;
-          } else {
-            add = 0x60;
-            carry = 1;
-          }
-        } else {
-          if (high_nibble < 9) {
-            add = 0x06;
-            carry = 0;
-          } else {
-            add = 0x66;
-            carry = 1;
-          }
-        }
-      } else /* half-carry */
-      {
-        if (high_nibble < 10) {
-          add = 0x06;
-          carry = 0;
-        } else {
-          add = 0x66;
-          carry = 1;
-        }
-      }
-    } else /* carry */
-    {
-      if (HALF_CARRY_FLAG == 0) /* no half-carry */
-      {
-        if (low_nibble < 10) {
-          add = 0x60;
-          carry = 1;
-        } else {
-          add = 0x66;
-          carry = 1;
-        }
-      } else /* half-carry */
-      {
-        add = 0x66;
-        carry = 1;
-      }
-    }
-  } else /* sub, sbc, dec, neg */
-  {
-    if (CARRY_FLAG == 0) /* no carry */
-    {
-      if (HALF_CARRY_FLAG == 0) /* no half-carry */
-      {
-        add = 0x00;
-        carry = 0;
-      } else /* half-carry */
-      {
-        add = 0xFA;
-        carry = 0;
-      }
-    } else /* carry */
-    {
-      if (HALF_CARRY_FLAG == 0) /* no half-carry */
-      {
-        add = 0xA0;
-        carry = 1;
-      } else /* half-carry */
-      {
-        add = 0x9A;
-        carry = 1;
-      }
-    }
+  if (half || (a & 0x0F) > 9)
+    diff |= 0x06;
+  if (carry || a > 0x99) {
+    diff |= 0x60;
+    carry = 1;
   }
+  result = (subtract ? a - diff : a + diff) & 0xFF;
 
-  do_add_byte(add); /* adjust the value */
-
-  if (parity(REG_A)) /* This seems odd -- is it a mistake? */
-    SET_PARITY();
-  else
-    CLEAR_PARITY();
-
-  if (subtract_flag) /* leave the subtract flag intact (right?) */
-    SET_SUBTRACT();
-  else
-    CLEAR_SUBTRACT();
-
+  f = REG_F & SUBTRACT_MASK;
+  if (result & 0x80)
+    f |= SIGN_MASK;
+  if (result == 0)
+    f |= ZERO_MASK;
+  if (parity(result))
+    f |= PARITY_MASK;
+  if (subtract ? (half && (a & 0x0F) < 6) : ((a & 0x0F) > 9))
+    f |= HALF_CARRY_MASK;
   if (carry)
-    SET_CARRY();
-  else
-    CLEAR_CARRY();
+    f |= CARRY_MASK;
+
+  REG_A = result;
+  REG_F = f;
 }
 
 static void do_rld(void) {
@@ -2626,7 +2557,8 @@ int z80_run(bool continuous, bool halted) {
       break;
 
     case 0x3F: /* ccf */
-      REG_F = (REG_F ^ CARRY_MASK) & ~SUBTRACT_MASK;
+      REG_F = ((REG_F ^ CARRY_MASK) & ~(SUBTRACT_MASK | HALF_CARRY_MASK)) |
+              ((REG_F & CARRY_MASK) ? HALF_CARRY_MASK : 0); /* H = old C */
       break;
 
     case 0xBF: /* cp a */
