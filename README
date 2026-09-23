@@ -131,9 +131,19 @@ Loading a long text listing takes a few seconds of emulated time,
 just as it did on the real machine, since BASIC has to tokenize every
 line.
 
+Sound: every write to the sound port is time stamped with the CPU's
+T-state counter, and the SN76477 model is run up to that moment before
+the register changes, so notes have the right length even when a
+program makes its tones by switching the generator on and off in a
+loop. Each 20 ms frame of sound is pushed to the audio device, which
+keeps about 60-100 ms queued. ABC80_AUDIO_DEBUG=1 prints the queue
+state once a second, and ABC80_AUDIO_DUMP=file.raw saves everything
+played as raw 16-bit mono samples at 44.1 kHz.
+
 Useful when something goes wrong: --trace file --tracefile abc80.log
 logs every file the UNX: device opens, reads and writes, and
---type 'RUN MASKEN\n' types a command for you after start-up.
+--type 'RUN MASKEN\n' types a command for you after start-up (\p in the text
+pauses for a second).
 
 Source layout:
 
@@ -156,7 +166,8 @@ Source layout:
                           (--speed changes the clock), loads ROM images
    abc80screen.cpp        Qt widget: screen rendering and keyboard
    abc80window.cpp        Main window: screen plus the error code card
-   abc80audio.cpp         Qt audio output feeding from sound.c
+   abc80audio.cpp         Qt audio output: renders sound.c in emulated
+                          time and pushes it to the audio device
    abc80files.cpp         Host file access for UNX: and LIB: (QFile/QDir)
    main.cpp               Command line handling and start-up
 

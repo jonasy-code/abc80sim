@@ -27,7 +27,7 @@ Abc80Machine::Abc80Machine(QObject *parent)
 
   m_timer.setTimerType(Qt::PreciseTimer);
   m_timer.setInterval(FrameMilliseconds);
-  connect(&m_timer, &QTimer::timeout, this, &Abc80Machine::frame);
+  connect(&m_timer, &QTimer::timeout, this, &Abc80Machine::tick);
 }
 
 bool Abc80Machine::loadBinary(const QString &path, QString *error) {
@@ -156,7 +156,30 @@ void Abc80Machine::reset() {
   s_frameEnd = TSTATE;
 }
 
-void Abc80Machine::start() { m_timer.start(); }
+void Abc80Machine::start() {
+  m_clock.start();
+  m_framesRun = 0;
+  m_timer.start();
+}
+
+/*
+ * Timer tick: run as many frames as real time says are due. Timers are
+ * sometimes late; catching up keeps emulated time, and with it the
+ * sound, locked to the wall clock. After a long stall (the window was
+ * being dragged, the host was busy) we skip ahead instead.
+ */
+void Abc80Machine::tick() {
+  qint64 due = m_clock.elapsed() / FrameMilliseconds + 1;
+  qint64 behind = due - m_framesRun;
+  if (behind > 5) {
+    m_framesRun = due - 1;
+    behind = 1;
+  }
+  while (behind-- > 0) {
+    frame();
+    m_framesRun++;
+  }
+}
 
 void Abc80Machine::stop() { m_timer.stop(); }
 
@@ -169,6 +192,7 @@ void Abc80Machine::frame() {
   screen_frame();
   z80_nmi();
   m_halted = z80_run(true, m_halted);
+  sound_sync();
 }
 
 /*
@@ -178,6 +202,7 @@ void Abc80Machine::frame() {
 void Abc80Machine::typeText(const QString &text) {
   QByteArray latin = text.toLatin1();
   latin.replace("\\n", "\n");
+  latin.replace("\\p", "\x01"); /* \p = pause one second */
   m_typing += latin;
   if (!m_typingKeyDown)
     QTimer::singleShot(500, this, &Abc80Machine::typeNext);
@@ -194,6 +219,10 @@ void Abc80Machine::typeNext() {
     return;
   int c = static_cast<unsigned char>(m_typing.at(0));
   m_typing.remove(0, 1);
+  if (c == 0x01) {
+    QTimer::singleShot(1000, this, &Abc80Machine::typeNext);
+    return;
+  }
   if (c == '\n')
     c = 13;
   keyPressed(c & 0x7f);

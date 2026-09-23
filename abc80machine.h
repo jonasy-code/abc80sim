@@ -5,6 +5,7 @@
 #ifndef ABC80MACHINE_H
 #define ABC80MACHINE_H
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -47,14 +48,18 @@ public slots:
   void keyReleased();
 
 private slots:
-  void frame();
+  void tick();
   void typeNext();
 
 private:
   bool applyBinary(const QString &path, QString *error);
   bool applyHex(const QString &path, QString *error);
 
+  void frame();
+
   QTimer m_timer;
+  QElapsedTimer m_clock; /* Wall clock the emulation is locked to */
+  qint64 m_framesRun = 0;
   double m_mhz;
   bool m_halted;
   QByteArray m_typing;

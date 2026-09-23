@@ -48,9 +48,10 @@ int main(int argc, char **argv) {
   parser.addOption(noBasic);
   parser.addOption(noDevice);
   parser.addOption(speed);
-  QCommandLineOption typeOpt(
-      "type", "Type text into the emulator after start (\\n = Return).",
-      "text");
+  QCommandLineOption typeOpt("type",
+                             "Type text into the emulator after start (\\n = "
+                             "Return, \\p = pause 1 s).",
+                             "text");
   parser.addOption(dir);
   parser.addOption(typeOpt);
   parser.addOption(trace);
@@ -106,6 +107,7 @@ int main(int argc, char **argv) {
     if (!ok || mhz <= 0.0)
       return fail("invalid --speed value"), 1;
     machine.setClockMHz(mhz);
+    audio.setClockMHz(mhz);
   }
 
   QString error;
