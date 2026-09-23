@@ -120,7 +120,9 @@ void Abc80Screen::advanceBeamTo(int position) {
 /*
  * Draw one scanline into the image from the latched cell values.
  * Graphics mode is selected by control characters earlier on the
- * same line: codes 0x10-0x17 switch graphics on, 0x00-0x07 off.
+ * same line: codes 17-23 (0x11-0x17) switch graphics on and 1-7 switch
+ * it off, bit 7 ignored. Other control codes, notably 0, change
+ * nothing; demos use 0 as an empty cell inside graphics.
  */
 void Abc80Screen::renderLine(int line) {
   const unsigned char *cells = &m_latched[line * Columns];
@@ -138,8 +140,11 @@ void Abc80Screen::renderLine(int line) {
   int gmode = 0;
   for (int col = 0; col < Columns; col++) {
     unsigned char cc = cells[col];
-    if ((cc & 0x68) == 0)
-      gmode = cc & 0x10;
+    int code = cc & 0x7f;
+    if (code >= 0x01 && code <= 0x07)
+      gmode = 0; /* Text mode */
+    else if (code >= 0x11 && code <= 0x17)
+      gmode = 1; /* Graphics mode */
     const uint32_t *glyph = abc_font[(cc & 0x7f) + (gmode ? 0x80 : 0)];
 
     /*

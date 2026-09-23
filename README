@@ -65,8 +65,11 @@ The constants live at the top of abc80screen.h.
 
 Bit 7 of a video byte makes the character blink by alternating between
 normal and inverse video; the ROM's cursor is a space with bit 7 set.
-Control characters (codes 0-31, used to switch graphics mode) are
-non-printing and stay blank even with bit 7 set.
+Control characters (codes 0-31) are non-printing and stay blank even
+with bit 7 set. Only codes 17-23 switch the rest of the row to
+graphics, and only codes 1-7 switch it back to text (bit 7 is
+ignored); the other control codes, 0 included, change nothing. Demos
+rely on this and use 0 as an empty cell inside graphics.
 
 
 Keyboard and the Machine menu
