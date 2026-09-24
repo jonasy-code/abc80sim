@@ -120,7 +120,9 @@ int main(int argc, char **argv) {
      * UFD-DOS (the floppy disk operating system, ufddos.hex, loaded
      * at 6000H) is currently disabled: its init installs the floppy
      * as default device in front of UNX:, and the disk emulation in
-     * disk.c has no images to serve yet. The ROM image is still
+     * disk.c has no images to serve yet (it reads raw images named
+     * mf0, hd0 etc. from the directory "abcdisk", which
+     * disk_set_directory() changes). The ROM image is still
      * compiled in as a resource. To re-enable it, load it here before
      * the UNX: driver (the driver's startup hook at 604BH then
      * replaces the one in UFD-DOS), and make the driver's Init in

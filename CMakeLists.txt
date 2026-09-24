@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia)
 qt_standard_project_setup()
 
-qt_add_executable(abc80
+qt_add_executable(abc80 WIN32
     # Emulated hardware (plain C)
     z80.c
     z80dis.c
@@ -61,3 +61,12 @@ add_executable(z80test
 )
 target_include_directories(z80test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME z80core COMMAND z80test)
+
+# Disk controller test: ctest --test-dir build
+add_executable(disktest
+    tests/disktest.c
+    disk.c
+    trace.c
+)
+target_include_directories(disktest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME diskcontroller COMMAND disktest)

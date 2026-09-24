@@ -19,8 +19,8 @@ the real time clock and the SN76477 sound chip. Most of the PIO
 functions (like the casette-tape inteface) are not emulated though. There is
 however a new device called UNX: which get installed as the default
 device. This allows reading and writing of files to the host
-filesystem. I kept the UNX: name even if this should now work on Windows
-as well (untested).
+filesystem. I kept the UNX: name even if this now works on Windows
+as well.
 
 The plastic card of error code explanations is now emulated :-)
 
@@ -152,6 +152,7 @@ Source layout:
 
    z80.c, z80dis.c        Z80 CPU emulator (T-state counting, undocumented
                           instructions) and disassembler.
+   tests/disktest.c       Disk controller test on generated images
    tests/z80test.c        Z80 exerciser: checks results and flags of the
                           shift, rotate and arithmetic instructions
                           (ctest --test-dir build)

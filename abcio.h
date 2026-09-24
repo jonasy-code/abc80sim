@@ -25,6 +25,7 @@ extern void keyboard_down(int code);
 extern void keyboard_up(void);
 
 /* ABC-bus devices */
+extern void disk_set_directory(const char *path); /* Default "abcdisk" */
 extern void disk_reset(void);
 extern void disk_out(int sel, int port, int value);
 extern int disk_in(int sel, int port);
