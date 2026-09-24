@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
                                "file");
   QCommandLineOption dir(
       QStringList() << "D" << "dir",
-      "Directory for the UNX: and LIB: devices (default: current).",
+      "Directory for the UNX: and LIB: devices (default: abcdir).",
       "directory");
   parser.addOption(noBasic);
   parser.addOption(noDevice);
@@ -77,7 +77,10 @@ int main(int argc, char **argv) {
       return fail(QStringLiteral("no such directory: %1")
                       .arg(parser.value(dir))),
              1;
-  }
+  } else {
+    if (abcfiles_set_directory("abcdir") != 0)
+      return fail(QStringLiteral("abcdir is missing")),1;
+  }    
 
   if (parser.isSet(trace)) {
     int flags = 0;
